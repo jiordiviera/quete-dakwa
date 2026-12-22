@@ -8,3 +8,9 @@
   --color-taxi: #E8B92E;
   --color-asphalte: #292B2A;
 }
+
+@keyframes route { to { stroke-dashoffset: -36; } }
+@keyframes survol { from { transform: scale(1.03); } to { transform: scale(1.16) translate(-2%, 1%); } }
+@keyframes entree { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes traversee { from { transform: translateX(-20vw); } to { transform: translateX(110vw); } }
+@keyframes cahot { 50% { transform: translateY(-1.5px); } }

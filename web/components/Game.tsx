@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import LoadingScreen from "./LoadingScreen";
 import type { Dialogue } from "@/game/interact";
 
 export default function Game() {
   const container = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState("Chargement du quartier…");
+  const [loading, setLoading] = useState({ progress: 0, label: "Préparation" });
+  const [error, setError] = useState<string>();
   const [ready, setReady] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
 
@@ -17,9 +19,9 @@ export default function Game() {
     import("@/game/engine").then(({ createGame }) => {
       if (cancelled || !container.current) return;
       dispose = createGame(container.current, {
-        onProgress: (mb) => setStatus(`Chargement du quartier… ${mb.toFixed(1)} Mo`),
+        onProgress: (progress, label) => setLoading({ progress, label }),
         onReady: () => setReady(true),
-        onError: (message) => setStatus(`Erreur : ${message}`),
+        onError: setError,
         onDialogue: setDialogue,
       });
     });
@@ -34,12 +36,10 @@ export default function Game() {
   return (
     <div className="relative h-full overflow-hidden bg-[#b9c4cc]">
       <div ref={container} className="absolute inset-0 [&>canvas]:block" />
-      <Link href="/" className="absolute top-3 left-3 rounded-md bg-asphalte/85 px-3 py-1.5 text-sm hover:bg-asphalte">
+      <Link href="/" className="absolute top-3 left-3 z-20 rounded-md bg-asphalte/85 px-3 py-1.5 text-sm hover:bg-asphalte">
         Menu
       </Link>
-      {!ready && (
-        <p role="status" className="absolute inset-0 m-auto h-fit w-fit rounded-lg bg-asphalte/90 px-5 py-3">{status}</p>
-      )}
+      <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? "C'est parti" : loading.label} done={ready} error={error} />
       {dialogue && (
         <div aria-live="polite" className="absolute bottom-16 left-1/2 w-[min(520px,90vw)] -translate-x-1/2 rounded-xl border-l-4 border-taxi bg-asphalte/95 px-4 py-3">
           <p className="font-semibold text-taxi">{dialogue.speaker}</p>

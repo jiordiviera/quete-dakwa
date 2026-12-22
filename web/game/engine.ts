@@ -12,7 +12,7 @@ import { createTraffic } from './traffic';
 import { createWalk } from './walk';
 
 export type GameEvents = {
-  onProgress: (megabytes: number) => void;
+  onProgress: (fraction: number, label: string) => void;
   onReady: () => void;
   onError: (message: string) => void;
   onDialogue: (dialogue: Dialogue | null) => void;
@@ -52,10 +52,14 @@ export function createGame(container: HTMLElement, events: GameEvents) {
 
   async function start() {
     const [gltf, characters, silhouettes] = await Promise.all([
-      loader.loadAsync('/assets/quartier.glb', (e) => events.onProgress(e.loaded / 1e6)),
+      // le quartier est le gros fichier : il fait avancer la barre jusqu'à 80 %
+      loader.loadAsync('/assets/quartier.glb', (e) => events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), 'Téléchargement du quartier')),
       loadCharacters(loader),
       loader.loadAsync('/assets/quartier_lod.glb'),
     ]);
+    if (signal.aborted) return;
+    events.onProgress(0.84, 'Installation des habitants');
+    await new Promise((resolve) => setTimeout(resolve, 60));   // laisse la barre s'afficher avant le calcul
     if (signal.aborted) return;
     gltf.scene.updateMatrixWorld(true);
     const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
@@ -63,6 +67,7 @@ export function createGame(container: HTMLElement, events: GameEvents) {
     const opt = await optimize(gltf.scene, pairs);
     const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal);
     const talk = await createInteractions(characters, walk, events.onDialogue, signal);
+    events.onProgress(0.94, 'Mise en route de la circulation');
     const district = await (await fetch('/assets/akwa_local.json', { signal })).json();
     const horn = new Audio('/assets/audio/sfx/sfx_traffic_02.mp3');
     horn.volume = 0.5;
