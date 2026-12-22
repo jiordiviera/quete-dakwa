@@ -11,3 +11,8 @@
 4. Télécharger les MP3 (demander avant), les écouter, compléter les métadonnées.
 ## À savoir
 MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commité ; aucun commit sans demande, sans attribution IA.
+
+## Squelettes et dépôt (22/12, fin de matinée)
+- 6 personnages squelettés (`blender/scripts/build_characters.py`, `blender/generators/rig.py`), clips idle/walk/run, poses vérifiées en rendu et dans la page (`tools/viewer/personnages.html`). Robes et pagnes : foulée réduite, jambes parfois visibles en course.
+- Fluidité non mesurée de façon fiable (charge machine 34 au moment des mesures). À refaire machine au calme.
+- Dépôt public : https://github.com/jiordiviera/quete-dakwa (branche master, pas de licence choisie).

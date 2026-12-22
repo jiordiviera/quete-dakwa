@@ -67,5 +67,18 @@ class Assets(unittest.TestCase):
             self.assertGreater(a['triangles'], 0)
 
 
+class Characters(unittest.TestCase):
+    def test_rigged_glbs_have_skeleton_and_clips(self):
+        folder = ROOT / 'game/assets/characters'
+        index = load('game/assets/characters/index.json')
+        self.assertTrue(index['files'])
+        for name in index['files']:
+            data = (folder / name).read_bytes()
+            self.assertEqual(data[:4], b'glTF', name)
+            gltf = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])
+            self.assertEqual(len(gltf['skins']), 1, name)
+            self.assertEqual(sorted(a['name'] for a in gltf['animations']), sorted(index['clips']), name)
+
+
 if __name__ == '__main__':
     unittest.main()
