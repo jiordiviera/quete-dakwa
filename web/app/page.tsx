@@ -16,9 +16,9 @@ export default function Home() {
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-asphalte via-asphalte/70 to-asphalte/30 md:bg-gradient-to-r md:from-asphalte md:via-asphalte/75 md:to-transparent" />
 
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-7 md:gap-5 md:py-10 text-center md:items-start md:pl-[7vw] md:text-left">
-        <p className={`${enter} rounded-full bg-tropical px-3 py-1 text-xs font-semibold tracking-widest uppercase`}>Douala · Cameroun</p>
+        <p className={`${enter} rounded-full bg-tropical px-3 py-1 font-titre text-sm font-semibold tracking-widest uppercase`}>Douala · Cameroun</p>
         <h1 className={`${enter} [animation-delay:.1s]`}><Logo className="w-[min(30rem,86vw)] drop-shadow-xl" /></h1>
-        <p className={`${enter} [animation-delay:.25s] text-xl font-semibold text-sable`}>Une ville. Des histoires. Toute une vie.</p>
+        <p className={`${enter} [animation-delay:.25s] font-titre text-2xl font-semibold text-sable`}>Une ville. Des histoires. Toute une vie.</p>
         <p className={`${enter} [animation-delay:.35s] max-w-md text-white/85`}>
           Marchez dans Akwa, écoutez les vendeuses et le taximan, regardez passer les taxis et les benskins.
         </p>

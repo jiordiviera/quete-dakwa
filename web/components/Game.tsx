@@ -65,7 +65,7 @@ export default function Game() {
       <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? "C'est parti" : loading.label} done={ready} error={error} />
       {ready && hud && (
         <div className="absolute top-3 right-3 w-[min(280px,65vw)] rounded-xl bg-asphalte/90 px-4 py-3 text-right">
-          <p className="text-lg font-bold text-taxi tabular-nums">{hud.money.toLocaleString("fr-FR")} F CFA</p>
+          <p className="font-titre text-xl font-bold text-taxi tabular-nums">{hud.money.toLocaleString("fr-FR")} F CFA</p>
           <p aria-live="polite" className="text-sm">{hud.objective}</p>
           {goal && (
             <p className="mt-1 flex items-center justify-end gap-2 text-sm text-sable tabular-nums">
@@ -83,7 +83,7 @@ export default function Game() {
       )}
       {dialogue && (
         <div aria-live="polite" className={`absolute ${touch ? "bottom-44" : "bottom-16"} left-1/2 z-[6] w-[min(520px,90vw)] -translate-x-1/2 rounded-xl border-l-4 border-taxi bg-asphalte/95 px-4 py-3`}>
-          <p className="font-semibold text-taxi">{dialogue.speaker}</p>
+          <p className="font-titre text-lg font-bold text-taxi">{dialogue.speaker}</p>
           {dialogue.text && <p className="my-1">{dialogue.text}</p>}
           {dialogue.choices && (
             <div className="my-2 flex flex-col gap-2">

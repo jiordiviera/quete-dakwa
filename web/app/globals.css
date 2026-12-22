@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
+  --font-titre: var(--police-titre), var(--police-texte), sans-serif;
+}
+
 /* Palette du jeu (docs/art-direction.md) */
 @theme {
   --color-sable: #D5A06B;

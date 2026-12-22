@@ -28,7 +28,7 @@ export default function TouchControls({ talk }: { talk: string | null }) {
     send("quete:manche", { x: 0, y: 0 });
   }
 
-  const button = "rounded-full font-semibold shadow-lg select-none active:scale-95";
+  const button = "font-titre rounded-full font-semibold shadow-lg select-none active:scale-95";
 
   return (
     <>
