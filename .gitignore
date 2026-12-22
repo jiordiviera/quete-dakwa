@@ -1,0 +1,17 @@
+# tools / caches
+tools/.venv/
+tools/blender
+tools/blender-bin
+tools/validate/node_modules/
+__pycache__/
+*.pyc
+# regenerable
+*.blend
+*.blend1
+renders/diagnostics/
+logs/
+*.tmp
+# large reproducible artefacts (rebuild with the build script)
+blender/exports/*.glb
+data/processed/
+# raw OSM extract is kept: it is the dated source of the build
