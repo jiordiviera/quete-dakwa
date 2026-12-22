@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Quête d'Akwa : test GLB</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #b9c4cc; font: 13px/1.4 system-ui, sans-serif; }
+  #hud { position: fixed; top: 8px; left: 8px; background: #292B2Ad9; color: #fff; padding: 8px 10px; border-radius: 6px; white-space: pre; }
+  #help { position: fixed; bottom: 24px; left: 8px; background: #292B2Ad9; color: #fff; padding: 6px 10px; border-radius: 6px; }
+  #credit { position: fixed; bottom: 4px; right: 8px; color: #292B2A; }
+</style>
+<div id="hud">Chargement…</div>
+<div id="help">V : marcher / survoler. En marche : ZQSD ou flèches, Maj pour courir, glisser pour tourner la caméra, molette pour la distance</div>
+<div id="credit">Données © les contributeurs d'OpenStreetMap (ODbL)</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { optimize } from './optimize.js';
+import { createWalk } from './walk.js';
+import { createCrowd, loadCharacters } from './crowd.js';
+
+const hud = document.getElementById('hud');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#b9c4cc');
+scene.add(new THREE.HemisphereLight('#dfeaf5', '#8a6a4a', 2.0));
+const sun = new THREE.DirectionalLight('#fff1d8', 2.2);
+sun.position.set(120, 200, 80);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 2000);
+const controls = new OrbitControls(camera, renderer.domElement);
+// ?view=x,y,z,tx,ty,tz  (mètres, repère glTF : Y vers le haut)
+const view = (new URLSearchParams(location.search).get('view') || '150,170,220,0,0,0').split(',').map(Number);
+camera.position.set(view[0], view[1], view[2]);
+controls.target.set(view[3], view[4], view[5]);
+controls.update();
+
+const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader().setDRACOLoader(draco);
+const t0 = performance.now();
+window.stats = { state: 'loading' };
+
+// ?opt=0 affiche le GLB tel quel, pour comparer
+const useOpt = new URLSearchParams(location.search).get('opt') !== '0';
+
+loader.load('../../blender/exports/AKWA_PREVIEW.glb', async (gltf) => {
+  gltf.scene.updateMatrixWorld(true);
+  const crowd = createCrowd(gltf.scene, await loadCharacters(loader));
+  const opt = useOpt ? await optimize(gltf.scene) : null;
+  scene.add(opt ? opt.object : gltf.scene);
+  opt?.update(camera);
+  scene.add(crowd.object);
+  // départ sur le trottoir de la vue « rue » ; ?view=... ouvre directement en survol
+  const walk = await createWalk(crowd, camera, controls, renderer.domElement, { x: 80, z: -118.5, yaw: Math.PI * 0.75 });
+  if (new URLSearchParams(location.search).has('view')) walk.setActive(false);
+  window.app = { scene, camera, controls, renderer, opt, walk, crowd };
+  window.stats = { state: 'loaded', loadSeconds: +((performance.now() - t0) / 1000).toFixed(1) };
+  let frames = 0, since = performance.now();
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(), 0.05);
+    walk.update(dt);
+    opt?.update(camera);
+    renderer.render(scene, camera);
+    frames++;
+    const now = performance.now();
+    if (now - since >= 1000) {
+      Object.assign(window.stats, {
+        fps: Math.round(frames * 1000 / (now - since)),
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        textures: renderer.info.memory.textures,
+      });
+      const s = window.stats;
+      hud.textContent = `chargement ${s.loadSeconds} s\n${s.fps} images/s\n${s.drawCalls} appels de dessin\n${(s.triangles / 1e6).toFixed(2)} M triangles`;
+      frames = 0; since = now;
+    }
+  });
+}, (e) => {
+  hud.textContent = `Chargement… ${(e.loaded / 1e6).toFixed(1)} Mo`;
+}, (err) => {
+  window.stats = { state: 'error', message: String(err.message || err) };
+  hud.textContent = 'Erreur : ' + window.stats.message;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</html>

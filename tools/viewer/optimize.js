@@ -1,0 +1,101 @@
+// Regroupe les maillages par matériau (BatchedMesh) et ajoute des niveaux de détail.
+import * as THREE from 'three';
+import { MeshoptSimplifier } from 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js';
+
+const NEAR = 30, MID = 110;           // mètres : détail complet / allégé / très allégé
+const HIDE_SMALL = 380, SMALL = 1.5;  // les petits objets très loin ne sont plus dessinés
+const MIN_TRIS = 400;                 // en dessous, pas de version allégée
+
+function simplified(geo, ratio, error) {
+  const index = geo.index.array, pos = geo.attributes.position;
+  const xyz = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) xyz.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+  const target = Math.floor(index.length * ratio / 3) * 3;
+  const [out] = MeshoptSimplifier.simplify(new Uint32Array(index), xyz, 3, target, error);
+  if (!out.length || out.length > index.length * 0.85) return null;
+  // ne garder que les sommets utilisés
+  const remap = new Map();
+  const newIndex = Array.from(out, (v) => { if (!remap.has(v)) remap.set(v, remap.size); return remap.get(v); });
+  const result = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(geo.attributes)) {
+    const array = new attr.array.constructor(remap.size * attr.itemSize);
+    for (const [from, to] of remap) {
+      for (let c = 0; c < attr.itemSize; c++) array[to * attr.itemSize + c] = attr.array[from * attr.itemSize + c];
+    }
+    result.setAttribute(name, new THREE.BufferAttribute(array, attr.itemSize, attr.normalized));
+  }
+  result.setIndex(newIndex);
+  return result;
+}
+
+const signature = (geo) => Object.keys(geo.attributes).sort().map((n) => {
+  const a = geo.attributes[n];
+  return `${n}:${a.itemSize}:${a.array.constructor.name}:${a.normalized}`;
+}).join('|');
+
+export async function optimize(root) {
+  await MeshoptSimplifier.ready;
+  root.updateMatrixWorld(true);
+  const groups = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.geometry.index) o.geometry.setIndex([...Array(o.geometry.attributes.position.count).keys()]);
+    const key = `${o.material.uuid}#${signature(o.geometry)}`;
+    if (!groups.has(key)) groups.set(key, { material: o.material, meshes: [] });
+    groups.get(key).meshes.push(o);
+  });
+
+  const cache = new Map();  // géométrie -> [complet, allégé, très allégé]
+  // Seuls personnages et véhicules sont allégés : sur les toits et les feuillages, cela se voit.
+  const lodGeometries = new Set();
+  root.traverse((o) => {
+    if (o.isMesh && /(CHR|VEH)_/.test(`${o.name} ${o.parent?.name} ${o.userData?.name} ${o.geometry.name}`)) lodGeometries.add(o.geometry);
+  });
+
+  const levelsOf = (geo) => {
+    if (!cache.has(geo)) {
+      let mid = null, far = null;
+      if (lodGeometries.has(geo) && geo.index.count / 3 >= MIN_TRIS) {
+        mid = simplified(geo, 0.3, 0.02);
+        far = simplified(geo, 0.08, 0.08);
+      }
+      cache.set(geo, [geo, mid || geo, far || mid || geo]);
+    }
+    return cache.get(geo);
+  };
+
+  const out = new THREE.Group(), items = [];
+  for (const { material, meshes } of groups.values()) {
+    const geos = [...new Set(meshes.map((m) => m.geometry))];
+    const unique = new Set(geos.flatMap(levelsOf));
+    let vertices = 0, indices = 0;
+    for (const g of unique) { vertices += g.attributes.position.count; indices += g.index.count; }
+    const batch = new THREE.BatchedMesh(meshes.length, vertices, indices, material);
+    batch.sortObjects = material.transparent;
+    batch.perObjectFrustumCulled = false;  // le tri par objet en JS coûte plus qu'il ne rapporte ici
+    const ids = new Map([...unique].map((g) => [g, batch.addGeometry(g)]));
+    for (const mesh of meshes) {
+      const levels = levelsOf(mesh.geometry).map((g) => ids.get(g));
+      const instance = batch.addInstance(levels[0]);
+      batch.setMatrixAt(instance, mesh.matrixWorld);
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const sphere = mesh.geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
+      items.push({ batch, instance, levels, sphere, level: 0, visible: true });
+    }
+    out.add(batch);
+  }
+
+  const last = new THREE.Vector3(Infinity, 0, 0);
+  function update(camera) {
+    if (camera.position.distanceToSquared(last) < 4) return;  // recalcul tous les 2 m
+    last.copy(camera.position);
+    for (const it of items) {
+      const distance = camera.position.distanceTo(it.sphere.center) - it.sphere.radius;
+      const level = distance < NEAR ? 0 : distance < MID ? 1 : 2;
+      const visible = !(it.sphere.radius < SMALL && distance > HIDE_SMALL);
+      if (level !== it.level) { it.batch.setGeometryIdAt(it.instance, it.levels[level]); it.level = level; }
+      if (visible !== it.visible) { it.batch.setVisibleAt(it.instance, visible); it.visible = visible; }
+    }
+  }
+  return { object: out, update, batches: out.children.length, instances: items.length };
+}
