@@ -19,6 +19,7 @@ export default function Menu() {
       <Link href="/jouer" className={saved ? secondary : primary} onClick={clearSave}>
         {saved ? "Nouvelle partie" : "Jouer"}
       </Link>
+      <Link href="/jouer?mode=benskin" className={secondary}>Journée de benskineur</Link>
     </nav>
   );
 }

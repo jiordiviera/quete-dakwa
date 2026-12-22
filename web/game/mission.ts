@@ -3,7 +3,7 @@
 export type Line = { voice: string; text: string; choices?: { label: string; go: () => Line | null }[] };
 export type Step = 'offre' | 'livraison' | 'fini';
 type State = { step: Step; money: number; rode: boolean };
-export type Hud = { money: number; objective: string };
+export type Hud = { money: number; objective: string; info?: string };
 
 const KEY = 'quete-dakwa:mission';
 const START: State = { step: 'offre', money: 1000, rode: false };

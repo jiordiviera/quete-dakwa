@@ -43,3 +43,11 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 En ligne : https://akwa.jiordiviera.me (VPS, PM2 `quete-dakwa` sur 127.0.0.1:18710, Caddy devant,
 DNS A chez Cloudflare sans proxy). Mettre à jour : `deploy/deploy.sh` depuis la machine qui a les
 modèles 3D (le script les copie puis construit sur le serveur). Non vérifié : vrai téléphone.
+
+## Journée de benskineur (22/12/2026)
+`/jouer?mode=benskin` (`web/game/benskin.ts`) : conduite, 3 clients, négociation, confort et pourboire,
+essence, versement du soir, bilan et jour suivant (localStorage `quete-dakwa:benskin`). Réglages en tête
+du fichier (durée, versement, essence, vitesse). Testé au navigateur en déplaçant la moto par un repère
+temporaire. Non vérifié : plaisir de conduite au clavier et au doigt, équilibre des prix.
+Pas encore : habitués et leurs histoires, voix, passager visible sur la moto, collisions avec piétons
+et véhicules garés.

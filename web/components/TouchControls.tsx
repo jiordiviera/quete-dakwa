@@ -7,7 +7,7 @@ const RADIUS = 44;   // px, course du joystick
 
 const send = (name: string, detail?: unknown) => dispatchEvent(new CustomEvent(name, { detail }));
 
-export default function TouchControls({ talk }: { talk: string | null }) {
+export default function TouchControls({ talk, drive }: { talk: string | null; drive: boolean }) {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const finger = useRef<number | null>(null);
 
@@ -33,7 +33,7 @@ export default function TouchControls({ talk }: { talk: string | null }) {
   return (
     <>
       <div
-        aria-label="Joystick : marcher, pousser à fond pour courir" role="group"
+        aria-label={drive ? "Joystick : haut accélérer, bas freiner, côtés tourner" : "Joystick : marcher, pousser à fond pour courir"} role="group"
         className="absolute bottom-8 left-5 z-[5] size-32 touch-none rounded-full border-2 border-white/40 bg-asphalte/50 select-none"
         onPointerDown={(e) => { finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
         onPointerMove={move} onPointerUp={release} onPointerCancel={release}
@@ -42,7 +42,7 @@ export default function TouchControls({ talk }: { talk: string | null }) {
           style={{ marginLeft: knob.x * RADIUS, marginTop: knob.y * RADIUS }} />
       </div>
       <div className="absolute right-5 bottom-8 z-[5] flex flex-col items-end gap-3">
-        <button type="button" className={`${button} bg-asphalte/85 px-4 py-2 text-sm`} onClick={() => send("quete:survol")}>Survol</button>
+        {!drive && <button type="button" className={`${button} bg-asphalte/85 px-4 py-2 text-sm`} onClick={() => send("quete:survol")}>Survol</button>}
         {talk && (
           <button type="button" className={`${button} h-20 min-w-20 bg-taxi px-4 text-asphalte`} onClick={() => send("quete:parler")}>{talk}</button>
         )}

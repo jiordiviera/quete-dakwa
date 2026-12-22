@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LoadingScreen from "./LoadingScreen";
 import Taxi from "./Taxi";
 import TouchControls from "./TouchControls";
+import type { DayEnd } from "@/game/benskin";
 import type { Dialogue } from "@/game/interact";
 import type { Hud } from "@/game/mission";
 
@@ -25,6 +26,8 @@ export default function Game() {
   const [hud, setHud] = useState<Hud | null>(null);
   const [goal, setGoal] = useState<{ distance: number; angle: number } | null>(null);
   const [riding, setRiding] = useState(false);
+  const [drive, setDrive] = useState(false);
+  const [dayEnd, setDayEnd] = useState<DayEnd | null>(null);
 
   useEffect(() => {
     if (!riding) return;
@@ -38,6 +41,8 @@ export default function Game() {
     // Three.js n'est chargé que dans le navigateur, sur cette page
     import("@/game/engine").then(({ createGame }) => {
       if (cancelled || !container.current) return;
+      const benskin = new URLSearchParams(location.search).get("mode") === "benskin";
+      setDrive(benskin);
       dispose = createGame(container.current, {
         onProgress: (progress, label) => setLoading({ progress, label }),
         onReady: () => setReady(true),
@@ -46,13 +51,17 @@ export default function Game() {
         onHud: setHud,
         onGoal: setGoal,
         onRide: () => setRiding(true),
-      });
+        onDayEnd: setDayEnd,
+      }, benskin);
     });
     return () => {
       cancelled = true;
       dispose?.();
       setReady(false);
       setDialogue(null);
+      setDayEnd(null);
+      setHud(null);
+      setGoal(null);
     };
   }, []);
 
@@ -67,6 +76,7 @@ export default function Game() {
         <div className="absolute top-3 right-3 w-[min(280px,65vw)] rounded-xl bg-asphalte/90 px-4 py-3 text-right">
           <p className="font-titre text-xl font-bold text-taxi tabular-nums">{hud.money.toLocaleString("fr-FR")} F CFA</p>
           <p aria-live="polite" className="text-sm">{hud.objective}</p>
+          {hud.info && <p className="text-xs text-white/70 tabular-nums">{hud.info}</p>}
           {goal && (
             <p className="mt-1 flex items-center justify-end gap-2 text-sm text-sable tabular-nums">
               <span aria-hidden="true" className="inline-block text-lg leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>
@@ -79,6 +89,23 @@ export default function Game() {
         <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-asphalte">
           <Taxi className="w-28 motion-safe:animate-[cahot_.35s_ease-in-out_infinite]" />
           <p className="text-lg">En benskin, accrochez-vous...</p>
+        </div>
+      )}
+      {dayEnd && (
+        <div role="dialog" aria-label="Bilan de la journée" className="absolute inset-0 z-10 flex items-center justify-center bg-asphalte/80 p-4">
+          <div className="w-[min(360px,100%)] rounded-2xl border-t-4 border-taxi bg-asphalte p-5">
+            <p className="font-titre text-2xl font-bold text-taxi">Fin du jour {dayEnd.day}</p>
+            <dl className="my-3 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
+              <dt>{dayEnd.rides} course{dayEnd.rides > 1 ? "s" : ""}</dt><dd className="text-right">{dayEnd.earned.toLocaleString("fr-FR")} F</dd>
+              <dt>Essence</dt><dd className="text-right">- {dayEnd.fuel.toLocaleString("fr-FR")} F</dd>
+              <dt>Versement</dt><dd className="text-right">- {dayEnd.owed.toLocaleString("fr-FR")} F</dd>
+              <dt className="border-t border-white/20 pt-2 font-bold">{dayEnd.left < 0 ? "Il vous manque" : "Pour vous"}</dt>
+              <dd className="border-t border-white/20 pt-2 text-right font-bold text-taxi">{Math.abs(dayEnd.left).toLocaleString("fr-FR")} F</dd>
+            </dl>
+            <p className="text-sm text-white/70">{dayEnd.savings < 0 ? "Dette" : "Économies"} : {Math.abs(dayEnd.savings).toLocaleString("fr-FR")} F CFA</p>
+            <button type="button" className="mt-4 w-full rounded-xl bg-taxi px-4 py-3 font-titre font-bold text-asphalte"
+              onClick={() => dispatchEvent(new CustomEvent("quete:jour"))}>Journée suivante</button>
+          </div>
         </div>
       )}
       {dialogue && (
@@ -95,15 +122,15 @@ export default function Game() {
               ))}
             </div>
           )}
-          {!touch && <p className="text-sm text-white/70">{dialogue.hint}</p>}
+          {!touch && dialogue.hint && <p className="text-sm text-white/70">{dialogue.hint}</p>}
         </div>
       )}
       {ready && touch ? (
         // le bouton reprend l'indication clavier : « E : parler » devient « Parler »
-        <TouchControls talk={dialogue && !dialogue.choices ? dialogue.hint.replace("E : ", "").replace(/^./, (c) => c.toUpperCase()) : null} />
+        <TouchControls drive={drive} talk={!drive && dialogue && !dialogue.choices ? dialogue.hint.replace("E : ", "").replace(/^./, (c) => c.toUpperCase()) : null} />
       ) : (
         <p className="absolute bottom-6 left-3 rounded-md bg-asphalte/85 px-3 py-1.5 text-xs">
-        ZQSD ou flèches : marcher · Maj : courir · Glisser : caméra · E : parler · V : survoler
+        {drive ? "Z ou ↑ : accélérer · S ou ↓ : freiner · Q D ou ← → : tourner · Espace : frein · 1 2 3 : répondre" : "ZQSD ou flèches : marcher · Maj : courir · Glisser : caméra · E : parler · V : survoler"}
       </p>
       )}
       <p className="absolute right-2 bottom-1 text-xs text-asphalte">© les contributeurs d&apos;OpenStreetMap (ODbL)</p>
