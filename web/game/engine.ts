@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCrowd, loadCharacters } from './crowd';
 import { createInteractions, type Dialogue } from './interact';
+import { pairSilhouettes } from './lod';
 import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createWalk } from './walk';
@@ -49,18 +50,22 @@ export function createGame(container: HTMLElement, events: GameEvents) {
   const loader = new GLTFLoader().setDRACOLoader(draco);
 
   async function start() {
-    const [gltf, characters] = await Promise.all([
+    const [gltf, characters, silhouettes] = await Promise.all([
       loader.loadAsync('/assets/quartier.glb', (e) => events.onProgress(e.loaded / 1e6)),
       loadCharacters(loader),
+      loader.loadAsync('/assets/quartier_lod.glb'),
     ]);
     if (signal.aborted) return;
     gltf.scene.updateMatrixWorld(true);
+    const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
     const crowd = createCrowd(gltf.scene, characters);
-    const opt = await optimize(gltf.scene);
+    const opt = await optimize(gltf.scene, pairs);
     const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal);
     const talk = await createInteractions(characters, walk, events.onDialogue, signal);
     if (signal.aborted) return;
     scene.add(opt.object, crowd.object, talk.object);
+    // ?stats : images par seconde et triangles, pour mesurer
+    const stats = new URLSearchParams(location.search).has('stats') ? { frames: 0, since: performance.now() } : null;
 
     const save = () => {
       const { x, z } = walk.player.position;
@@ -77,6 +82,11 @@ export function createGame(container: HTMLElement, events: GameEvents) {
       talk.update(dt);
       opt.update(camera);
       renderer.render(scene, camera);
+      if (stats && ++stats.frames && performance.now() - stats.since >= 1000) {
+        const fps = Math.round(stats.frames * 1000 / (performance.now() - stats.since));
+        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${pairs.size} silhouettes`;
+        Object.assign(stats, { frames: 0, since: performance.now() });
+      }
     });
     events.onReady();
   }

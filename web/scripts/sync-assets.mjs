@@ -7,6 +7,7 @@ const web = join(dirname(fileURLToPath(import.meta.url)), '..');
 const root = join(web, '..');
 const files = [
   ['blender/exports/AKWA_PREVIEW.glb', 'assets/quartier.glb', 'blender -b --python blender/scripts/build_akwa.py'],
+  ['blender/exports/AKWA_LOD.glb', 'assets/quartier_lod.glb', 'blender -b --python blender/scripts/build_lod.py'],
   ['data/processed/akwa_local.json', 'assets/akwa_local.json', 'tools/.venv/bin/python tools/process_osm.py'],
   ['game/assets/characters', 'assets/characters', 'blender -b --python blender/scripts/build_characters.py'],
   ['audio', 'assets/audio'],

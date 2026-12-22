@@ -40,7 +40,7 @@ type Item = {
   level: number; visible: boolean; near: boolean; detail: boolean;
 };
 
-export async function optimize(root: THREE.Object3D) {
+export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()) {
   await MeshoptSimplifier.ready;
   root.updateMatrixWorld(true);
   const groups = new Map<string, { material: THREE.Material; meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] }>();
@@ -64,9 +64,12 @@ export async function optimize(root: THREE.Object3D) {
   const levelsOf = (geo: THREE.BufferGeometry): THREE.BufferGeometry[] => {
     if (!cache.has(geo)) {
       let mid = null, far = null;
-      if (lodGeometries.has(geo) && geo.index!.count / 3 >= MIN_TRIS) {
-        mid = simplified(geo, 0.3, 0.02);
-        far = simplified(geo, 0.08, 0.08);
+      if (lodGeometries.has(geo)) {
+        far = silhouettes.get(geo) ?? null;
+        if (geo.index!.count / 3 >= MIN_TRIS) {
+          mid = simplified(geo, 0.3, 0.02);
+          far ??= simplified(geo, 0.08, 0.08);
+        }
       }
       cache.set(geo, [geo, mid || geo, far || mid || geo]);
     }
