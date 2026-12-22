@@ -33,6 +33,8 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const { signal } = abort;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // netteté sur les écrans à mise à l'échelle ; plafonné à 1,5 pour les cartes graphiques intégrées
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
 
@@ -69,6 +71,13 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     await new Promise((resolve) => setTimeout(resolve, 60));   // laisse la barre s'afficher avant le calcul
     if (signal.aborted) return;
     gltf.scene.updateMatrixWorld(true);
+    // sol et façades vus de biais : filtrage anisotrope, sinon les textures bavent au loin
+    gltf.scene.traverse((o) => {
+      for (const m of [(o as THREE.Mesh).material ?? []].flat()) {
+        const map = (m as THREE.MeshStandardMaterial).map;
+        if (map) map.anisotropy = 8;
+      }
+    });
     const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
     const crowd = createCrowd(gltf.scene, characters);
     // modèles _00 et _03 : avec un passager (blender/generators/vehicles.py) ; _05, même rouge, est seul
