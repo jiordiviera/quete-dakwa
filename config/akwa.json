@@ -6,5 +6,6 @@
   "source_extract": "data/raw/overpass_akwa_wide.json",
   "road_widths_m": {"primary": 12.0, "secondary": 10.0, "tertiary": 8.0, "residential": 6.5, "unclassified": 6.5, "service": 4.0, "living_street": 5.0},
   "sidewalk_width_m": {"primary": 2.2, "secondary": 2.0, "tertiary": 1.8, "residential": 1.4, "unclassified": 1.4, "service": 0.0, "living_street": 1.0},
-  "seed": 2026
+  "seed": 2026,
+  "people_detail": 0.45
 }

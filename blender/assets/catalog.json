@@ -739,7 +739,7 @@
         "height": 1.82,
         "depth": 1.91
       },
-      "triangles": 23345,
+      "triangles": 12457,
       "license": "project_owned",
       "source": "procedural (blender/generators)",
       "file": "blender/exports/AKWA_PREVIEW.glb"
@@ -752,7 +752,7 @@
         "height": 1.84,
         "depth": 1.91
       },
-      "triangles": 12337,
+      "triangles": 6638,
       "license": "project_owned",
       "source": "procedural (blender/generators)",
       "file": "blender/exports/AKWA_PREVIEW.glb"
@@ -765,7 +765,7 @@
         "height": 1.78,
         "depth": 1.91
       },
-      "triangles": 12272,
+      "triangles": 6598,
       "license": "project_owned",
       "source": "procedural (blender/generators)",
       "file": "blender/exports/AKWA_PREVIEW.glb"
@@ -778,7 +778,7 @@
         "height": 1.82,
         "depth": 1.91
       },
-      "triangles": 22292,
+      "triangles": 11711,
       "license": "project_owned",
       "source": "procedural (blender/generators)",
       "file": "blender/exports/AKWA_PREVIEW.glb"
@@ -791,7 +791,7 @@
         "height": 1.79,
         "depth": 1.91
       },
-      "triangles": 12278,
+      "triangles": 6592,
       "license": "project_owned",
       "source": "procedural (blender/generators)",
       "file": "blender/exports/AKWA_PREVIEW.glb"
@@ -804,7 +804,7 @@
         "height": 1.78,
         "depth": 1.91
       },
-      "triangles": 11371,
+      "triangles": 6170,
       "license": "project_owned",
       "source": "procedural (blender/generators)",
       "file": "blender/exports/AKWA_PREVIEW.glb"

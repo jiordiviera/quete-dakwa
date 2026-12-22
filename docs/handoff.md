@@ -31,3 +31,5 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 - `web/` : Next.js 16, TypeScript, Tailwind 4, Three.js. `pnpm dev` dans `web/`. Écran titre, `/jouer`, dialogues en React, position sauvegardée dans le navigateur.
 - `web/game/` est le portage de `tools/viewer/` (qui reste comme banc d'essai ; à supprimer quand l'application suffit, pour ne pas maintenir deux copies).
 - Reste : première mission (benskin), réponses du joueur, argent ; déploiement (les fichiers de `public/assets` ne sont pas versionnés).
+- Personnages allégés à la génération (`people_detail` 0.45 dans `config/akwa.json`, 1 pour les gros plans et les squelettes) : GLB 21,2 -> 19,2 Mo, 11,3 -> 7,1 M de triangles au total. Vue rue dans le navigateur inchangée (~1,3 M, médiane 17 images/s, charge 7) : le reste du coût est le niveau lointain, limité par la simplification côté navigateur.
+- Les planches `tools/asset_sheet.py` dépassent 9 min sur machine chargée : lancer en arrière-plan.

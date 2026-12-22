@@ -29,6 +29,7 @@ def main():
     core.purge_owned()
     bpy.context.scene.unit_settings.system = 'METRIC'
     cfg, data = core.load_cfg(), core.load_data()
+    import people; people.DETAIL = cfg.get('people_detail', 1.0)
     ri = city.RoadIndex(data['roads'])
     puddles = city.build_city(data, cfg, ri)
     signs, binfo, loose_pois = buildings.build_buildings(data, cfg)

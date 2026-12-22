@@ -2,11 +2,19 @@
 Front = +Y, feet on z=0, metres. Heads are sculpted once per sex in centimetres (eye line at z=0) and then morphed into
 individuals, so every face keeps the same clean UVs; bodies and clothes are built around the posed joints.
 Colour = vertex colour (skin tone, dye, baked occlusion) x a small generated texture (face detail, wax print)."""
+import os
 import math, random
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from core import lin, sdf_mesh, sdf_grad, decimated
+from core import lin, sdf_mesh, sdf_grad, decimated as _decimated
+
+# part des triangles conservée : 1 pour les gros plans, moins pour la foule du quartier
+DETAIL = float(os.environ.get('AKWA_PEOPLE_DETAIL', '1') or 1)
+
+def decimated(v, q, tris, region=None):
+    scale = lambda n: max(24, int(n * DETAIL))
+    return _decimated(v, q, {k: scale(n) for k, n in tris.items()} if isinstance(tris, dict) else scale(tris), region)
 from materials import M
 
 # ------------------------------------------------------------------ SDF vocabulary (numpy arrays in, array out)
