@@ -38,3 +38,8 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 - Fluidité : les 8 à 9 images/s relevées étaient un artefact (volet du navigateur masqué : ~10 images/s même sans rien dessiner). Image complète en vue rue : 16 ms (mise à jour + rendu + synchro GPU, charge 5), dont circulation 2,5 ms. À confirmer dans un onglet visible avec `/jouer?stats`.
 - Identité (`web/components/Logo.tsx`, `app/icon.svg`) : logo original (AKWA en tracés, QUÊTE D' en Baloo 2). Polices Nunito et Baloo 2 via `next/font`. Accueil animé (rendu `public/img/akwa-rue.jpg`, copie de AKWA_STREET) et écran de chargement avec progression (`LoadingScreen.tsx`). Commandes tactiles (`TouchControls.tsx`) : joystick, bouton parler et survol ; non essayées sur un vrai téléphone.
 - Première mission (`web/game/mission.ts`) : commande de la vendeuse de plantain, à livrer au client (≈ 80 m) à pied ou en benskin (300 F, ou 250 en négociant ; écran de trajet puis arrivée directe), 1 500 F à la remise. Argent et étape dans `localStorage` (`quete-dakwa:mission`), remis à zéro par « Nouvelle partie ». Répliques de mission : voix `dlg_mis_01` à `12` (Aissatou, Ali, Steve), validées à l'écoute.
+
+## Déploiement (22/12/2026)
+En ligne : https://akwa.jiordiviera.me (VPS, PM2 `quete-dakwa` sur 127.0.0.1:18710, Caddy devant,
+DNS A chez Cloudflare sans proxy). Mettre à jour : `deploy/deploy.sh` depuis la machine qui a les
+modèles 3D (le script les copie puis construit sur le serveur). Non vérifié : vrai téléphone.
