@@ -9,7 +9,7 @@ Jeu d'aventure urbaine à Douala, réalisme stylisé. Priorité : authenticité,
 - GLB : `cd tools/validate && node validate.js ../../blender/exports/AKWA_PREVIEW.glb`
 
 ## Règles
-- Provenance toujours : VERIFIED (OSM) / ESTIMATED / ARTISTIC. Ne jamais inventer de nom de commerce ni de hauteur « officielle ».
+- Provenance toujours : VERIFIED (OSM) / ESTIMATED / ARTISTIC. Ne jamais inventer de nom de commerce ni de hauteur « officielle ». Exception : le jeu affiche des noms inventés (`config/noms_inventes.json`), pour n'utiliser aucune marque.
 - Couleur dans l'attribut `Col` ; paramètres dans `config/akwa.json`.
 - Inspecter les rendus avant de déclarer une étape terminée.
 - Détails : `docs/` (lire seulement au besoin), reste à faire : `docs/production-roadmap.md`.

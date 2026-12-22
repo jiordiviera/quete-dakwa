@@ -140,7 +140,7 @@ def _shopfront(mb, e, r, gh, signs, poi_slots, paint):
             e.slab(mb, s+0.15, s+w-0.15, sign_z, sign_z+hh, 0.0, 0.12, M('paint'), bg)
             text = poi['name'] if poi else r.choice(GENERIC_SIGNS)
             signs.append({'text': text, 'pos': e.P(s + w/2, sign_z + hh/2, 0.135), 'ang': e.ang, 'w': w - 0.55, 'h': hh*0.62,
-                          'dark': bg[0] > 0.45, 'provenance': 'VERIFIED(OSM name)' if poi else 'ARTISTIC'})
+                          'dark': bg[0] > 0.45, 'named': bool(poi), 'provenance': 'ARTISTIC(invented name)' if poi else 'ARTISTIC'})
         # pillar between units
         e.slab(mb, s-0.14, s+0.14, 0.0, min(gh, 3.2), 0.0, 0.1, M('concrete'), shade(paint, 0.75))
         s += w

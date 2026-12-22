@@ -202,10 +202,17 @@ out = {'meta': {'origin_utm': [ox, oy], 'crs': cfg['crs_metric'], 'center_wgs84'
                 'attribution': 'Contains data (c) OpenStreetMap contributors, ODbL 1.0'},
        'roads': roads_local, 'intersections': inters, 'buildings': b_local, 'pois': pois, 'misc': misc,
        'lines': lines, 'context_buildings': ctx_b, 'context_roads': ctx_r, 'road_surface': ser(road_polys), 'sidewalk': ser(sidewalk)}
-json.dump(out, open('data/processed/akwa_local.json', 'w'), separators=(',', ':'))
 def wr(name, feats):
     json.dump({'type': 'FeatureCollection', 'name': name, 'metadata': {'attribution': '(c) OpenStreetMap contributors, ODbL', 'osm_base_timestamp': base_ts}, 'features': feats}, open(f'data/geojson/{name}.geojson', 'w'))
 wr('akwa-roads', roads_gj); wr('akwa-buildings', b_gj); wr('akwa-pois', [pt_gj(r) for r in pois]); wr('akwa-misc', [pt_gj(r) for r in misc])
+
+# Dans le jeu, aucun vrai nom de commerce ni de bâtiment : noms inventés (ARTISTIC). Les geojson gardent OSM.
+invented = json.load(open('config/noms_inventes.json'))
+for r in pois + b_local + misc:
+    if r.get('name'):
+        if r['name'] not in invented: print('sans nom inventé, masqué :', r['name'])
+        r['name'], r['name_provenance'] = invented.get(r['name']), 'ARTISTIC'
+json.dump(out, open('data/processed/akwa_local.json', 'w'), separators=(',', ':'))
 bb = [round(v, 5) for v in (*inv.transform(ox-H, oy-H), *inv.transform(ox+H, oy+H))]
 print('roads', len(roads_local), 'inters', len(inters), 'buildings', len(b_local), 'pois', len(pois), 'misc', collections.Counter(m['kind'] for m in misc), 'bbox lon/lat', bb)
 print('height src', collections.Counter(b['height_src'] for b in b_local))

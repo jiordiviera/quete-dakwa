@@ -56,4 +56,5 @@ et véhicules garés.
 - Langues : `web/game/lang.ts` (textes en paires `t(fr, en)`, sous-titres des voix).
 - Livrables hors git dans `renders/chroma/` : vidéo, miniature, ZIP, liste des noms réels (`marques.md`).
 - Le ZIP contient un export statique (`output: 'export'`, sans `cacheComponents`, `trailingSlash`), configuration non versionnée.
-- En attente : décision sur les noms de vrais commerces, puis déploiement de la version anglaise.
+- Noms de commerces et de bâtiments inventés (ARTISTIC, `config/noms_inventes.json`, appliqué par `tools/process_osm.py`), demandé pour le concours. Cela fait exception à la règle « ne pas inventer de nom » : ils ne sont jamais présentés comme réels.
+- En attente : accord pour déployer (anglais et noms inventés).

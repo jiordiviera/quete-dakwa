@@ -99,8 +99,8 @@ def plan_cameras(data):
 
 # ------------------------------------------------------------------ signs
 def signs_to_mesh(signs, colls, r):
-    named = [s for s in signs if s['provenance'].startswith('VERIFIED')]
-    generic = [s for s in signs if not s['provenance'].startswith('VERIFIED')]
+    named = [s for s in signs if s['named']]
+    generic = [s for s in signs if not s['named']]
     r.shuffle(generic)
     cache = {}; dg = None
     for k, s in enumerate(named + generic[:320]):
@@ -119,7 +119,7 @@ def signs_to_mesh(signs, colls, r):
         sc = min(s['h'], s['w']/w)
         o = link_obj(f"SIGN_{k:04d}", me, colls['signs'], s['pos'], s['ang'], sc, {'text': s['text'], 'provenance': s['provenance']})
         o.rotation_euler = (math.pi/2, 0, s['ang'])
-    log(f"signs: {len(named)} verified names, {min(320, len(generic))} generic texts")
+    log(f"signs: {len(named)} invented names, {min(320, len(generic))} generic texts")
 
 
 # ------------------------------------------------------------------ traffic
