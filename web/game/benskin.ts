@@ -102,6 +102,7 @@ export function createShift(
   let talk: { client: Client; choices: { label: string; go: () => void }[] } | null = null;
   let note = '', noteLeft = 0, shownHud = '', shownGoal = '';
   const keys = new Set<string>();
+  let braking = false;   // bouton « Freiner » tenu au doigt
   let stick = { x: 0, y: 0 };
 
   const say = (speaker: string, text: string, seconds = 4) => {
@@ -244,7 +245,7 @@ export function createShift(
     const gas = talk ? 0 : THREE.MathUtils.clamp(down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') - push.y, -1, 1);
     const steer = THREE.MathUtils.clamp(down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + push.x, -1, 1);
     if (talk) speed = 0;
-    else if (down('Space') || (gas < 0 && speed > 0.1)) speed = Math.max(0, speed - BRAKE * dt);
+    else if (down('Space') || braking || (gas < 0 && speed > 0.1)) speed = Math.max(0, speed - BRAKE * dt);
     else if (gas) speed = THREE.MathUtils.clamp(speed + gas * ACCEL * dt, -BACK, MAX);
     else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2 * dt);
     // on tourne d'autant mieux qu'on roule, un peu moins vite à pleine vitesse
@@ -343,7 +344,8 @@ export function createShift(
     if (digit && !e.repeat) choose(Number(digit[2]) - 1);
   }, { signal });
   addEventListener('keyup', (e) => keys.delete(e.code), { signal });
-  addEventListener('blur', () => { keys.clear(); stick = { x: 0, y: 0 }; }, { signal });
+  addEventListener('quete:frein', (e) => { braking = (e as CustomEvent<boolean>).detail; }, { signal });
+  addEventListener('blur', () => { keys.clear(); braking = false; stick = { x: 0, y: 0 }; }, { signal });
   addEventListener('quete:manche', (e) => { stick = (e as CustomEvent<{ x: number; y: number }>).detail; }, { signal });
   addEventListener('quete:choix', (e) => choose((e as CustomEvent<number>).detail), { signal });
   addEventListener('quete:jour', reset, { signal });

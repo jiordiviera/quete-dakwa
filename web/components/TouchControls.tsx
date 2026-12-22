@@ -42,6 +42,16 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
           style={{ marginLeft: knob.x * RADIUS, marginTop: knob.y * RADIUS }} />
       </div>
       <div className="absolute right-5 bottom-8 z-[5] flex flex-col items-end gap-3">
+        {drive && (
+          <button
+            type="button" className={`${button} size-24 touch-none text-lg`}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); send("quete:frein", true); }}
+            onPointerUp={() => send("quete:frein", false)} onPointerCancel={() => send("quete:frein", false)}
+            onLostPointerCapture={() => send("quete:frein", false)} onContextMenu={(e) => e.preventDefault()}
+          >
+            Freiner
+          </button>
+        )}
         {!drive && <button type="button" className={`${button} text-sm`} onClick={() => send("quete:survol")}>Survol</button>}
         {talk && (
           <button type="button" className={`${button} h-16 min-w-24 text-lg`} onClick={() => send("quete:parler")}>{talk}</button>
