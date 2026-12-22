@@ -1,0 +1,917 @@
+{
+  "generated_from": "AKWA_PREVIEW.glb",
+  "note": "Characters excluded (rework in progress).",
+  "count": 70,
+  "assets": [
+    {
+      "id": "PROP_barrier",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.8,
+        "height": 0.92,
+        "depth": 0.55
+      },
+      "triangles": 120,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_bin_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.72,
+        "height": 1.08,
+        "depth": 0.68
+      },
+      "triangles": 72,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_bin_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.72,
+        "height": 1.08,
+        "depth": 0.68
+      },
+      "triangles": 72,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_chair_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.48,
+        "height": 0.87,
+        "depth": 0.52
+      },
+      "triangles": 116,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_chair_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.48,
+        "height": 0.87,
+        "depth": 0.52
+      },
+      "triangles": 116,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_chair_2",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.48,
+        "height": 0.87,
+        "depth": 0.52
+      },
+      "triangles": 116,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_chair_3",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.48,
+        "height": 0.87,
+        "depth": 0.52
+      },
+      "triangles": 116,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_cone",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.38,
+        "height": 0.66,
+        "depth": 0.38
+      },
+      "triangles": 72,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_crates",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.28,
+        "height": 0.86,
+        "depth": 0.6
+      },
+      "triangles": 588,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_generator_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.84,
+        "height": 0.67,
+        "depth": 0.58
+      },
+      "triangles": 100,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_generator_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.84,
+        "height": 0.67,
+        "depth": 0.58
+      },
+      "triangles": 100,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_heap_gravel",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.84,
+        "height": 0.75,
+        "depth": 1.92
+      },
+      "triangles": 42,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_heap_sand",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.49,
+        "height": 0.75,
+        "depth": 2.08
+      },
+      "triangles": 42,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_jerrycans",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.01,
+        "height": 0.89,
+        "depth": 0.19
+      },
+      "triangles": 264,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_kiosk_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.6,
+        "height": 2.6,
+        "depth": 1.99
+      },
+      "triangles": 216,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_kiosk_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.6,
+        "height": 2.6,
+        "depth": 1.99
+      },
+      "triangles": 216,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_kiosk_2",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.6,
+        "height": 2.6,
+        "depth": 1.99
+      },
+      "triangles": 216,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_kiosk_3",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.6,
+        "height": 2.6,
+        "depth": 1.99
+      },
+      "triangles": 216,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_lamp",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.3,
+        "height": 8.09,
+        "depth": 1.82
+      },
+      "triangles": 104,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_parasol_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.45,
+        "depth": 2.3
+      },
+      "triangles": 80,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_parasol_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.45,
+        "depth": 2.3
+      },
+      "triangles": 80,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_parasol_2",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.45,
+        "depth": 2.3
+      },
+      "triangles": 80,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_parasol_3",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.45,
+        "depth": 2.3
+      },
+      "triangles": 80,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_parasol_4",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.45,
+        "depth": 2.3
+      },
+      "triangles": 80,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_pole",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.6,
+        "height": 9,
+        "depth": 0.35
+      },
+      "triangles": 236,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_rubbish_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.05,
+        "height": 0.46,
+        "depth": 1.11
+      },
+      "triangles": 378,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_rubbish_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.46,
+        "height": 0.51,
+        "depth": 1.19
+      },
+      "triangles": 378,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_stall_brazier_3",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.7,
+        "height": 1.0,
+        "depth": 0.9
+      },
+      "triangles": 180,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_stall_fruit_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.7,
+        "height": 1.06,
+        "depth": 0.9
+      },
+      "triangles": 2904,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_stall_fruit_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.7,
+        "height": 1.12,
+        "depth": 0.9
+      },
+      "triangles": 2904,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_stall_goods_4",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.7,
+        "height": 0.88,
+        "depth": 0.9
+      },
+      "triangles": 636,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_stall_goods_5",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.7,
+        "height": 0.88,
+        "depth": 0.9
+      },
+      "triangles": 636,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_stall_plantain_2",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 1.7,
+        "height": 0.96,
+        "depth": 0.9
+      },
+      "triangles": 580,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_table_0",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.9,
+        "height": 0.98,
+        "depth": 0.9
+      },
+      "triangles": 116,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "PROP_table_1",
+      "type": "prop",
+      "dimensions_m": {
+        "width": 0.9,
+        "height": 0.98,
+        "depth": 0.9
+      },
+      "triangles": 116,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_grass_0",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 0.71,
+        "height": 0.5,
+        "depth": 0.67
+      },
+      "triangles": 28,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_grass_1",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 0.94,
+        "height": 0.5,
+        "depth": 0.87
+      },
+      "triangles": 28,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_palm_0",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 5.86,
+        "height": 8.03,
+        "depth": 5.95
+      },
+      "triangles": 1094,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_palm_1",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 5.94,
+        "height": 10.01,
+        "depth": 6.03
+      },
+      "triangles": 1094,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_palm_2",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 6.25,
+        "height": 11.99,
+        "depth": 5.92
+      },
+      "triangles": 1094,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_shrub_0",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 1.76,
+        "height": 0.92,
+        "depth": 1.52
+      },
+      "triangles": 260,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_shrub_1",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 2.26,
+        "height": 1.17,
+        "depth": 1.58
+      },
+      "triangles": 260,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_shrub_2",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 1.85,
+        "height": 1.06,
+        "depth": 1.78
+      },
+      "triangles": 260,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_tree_0",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 8.04,
+        "height": 7.73,
+        "depth": 8.53
+      },
+      "triangles": 2248,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_tree_1",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 6.05,
+        "height": 6.24,
+        "depth": 5.96
+      },
+      "triangles": 2248,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEG_tree_2",
+      "type": "vegetation",
+      "dimensions_m": {
+        "width": 9.02,
+        "height": 9.27,
+        "depth": 8.44
+      },
+      "triangles": 2248,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_car_00",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.53,
+        "depth": 4.53
+      },
+      "triangles": 1672,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_car_01",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.53,
+        "depth": 4.53
+      },
+      "triangles": 1672,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_car_02",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.53,
+        "depth": 4.53
+      },
+      "triangles": 1672,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_car_03",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.53,
+        "depth": 4.53
+      },
+      "triangles": 1672,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_car_04",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.53,
+        "depth": 4.53
+      },
+      "triangles": 1672,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_car_05",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.53,
+        "depth": 4.53
+      },
+      "triangles": 1672,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_minibus_blue",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 2.04,
+        "height": 2.46,
+        "depth": 4.97
+      },
+      "triangles": 1492,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_minibus_white",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 2.04,
+        "height": 2.46,
+        "depth": 4.97
+      },
+      "triangles": 1492,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_moto_00",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.24,
+        "depth": 1.91
+      },
+      "triangles": 1188,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_moto_01",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.24,
+        "depth": 1.91
+      },
+      "triangles": 1188,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_mototaxi_00",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.82,
+        "depth": 1.91
+      },
+      "triangles": 23345,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_mototaxi_01",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.84,
+        "depth": 1.91
+      },
+      "triangles": 12337,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_mototaxi_02",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.78,
+        "depth": 1.91
+      },
+      "triangles": 12272,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_mototaxi_03",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.82,
+        "depth": 1.91
+      },
+      "triangles": 22292,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_mototaxi_04",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.79,
+        "depth": 1.91
+      },
+      "triangles": 12278,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_mototaxi_05",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 0.86,
+        "height": 1.78,
+        "depth": 1.91
+      },
+      "triangles": 11371,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_taxi_clean_hatch",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.64,
+        "depth": 4.53
+      },
+      "triangles": 1696,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_taxi_clean_sedan",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.64,
+        "depth": 4.53
+      },
+      "triangles": 1720,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_taxi_old_hatch",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.64,
+        "depth": 4.53
+      },
+      "triangles": 1696,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_taxi_old_sedan",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.64,
+        "depth": 4.53
+      },
+      "triangles": 1720,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_taxi_used_hatch",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.64,
+        "depth": 4.53
+      },
+      "triangles": 1696,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_taxi_used_sedan",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 1.95,
+        "height": 1.64,
+        "depth": 4.53
+      },
+      "triangles": 1720,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_truck_blue",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.9,
+        "depth": 5.96
+      },
+      "triangles": 1604,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    },
+    {
+      "id": "VEH_truck_red",
+      "type": "vehicle",
+      "dimensions_m": {
+        "width": 2.3,
+        "height": 2.9,
+        "depth": 5.96
+      },
+      "triangles": 1604,
+      "license": "project_owned",
+      "source": "procedural (blender/generators)",
+      "file": "blender/exports/AKWA_PREVIEW.glb"
+    }
+  ]
+}

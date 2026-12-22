@@ -1,0 +1,345 @@
+{
+ "flow_id": "NIn9NyOp4mMUtpQT7HtU",
+ "status_note": "Dialogues rédigés pour le prototype: expressions à faire valider par un locuteur de Douala avant intégration.",
+ "voices": {
+  "steve": {
+   "voice_id": "LyP5UoOYPUqzd2tEP5jc",
+   "label": "Steve - FR Cameroun"
+  },
+  "ali": {
+   "voice_id": "0A3E10Jixa9t7sGTSjr7",
+   "label": "Ali Alioum"
+  },
+  "ropako": {
+   "voice_id": "4SFJvuIUvxaPLgk8FoK3",
+   "label": "Ropako"
+  },
+  "aissatou": {
+   "voice_id": "bm5UYAmfvpfXV2BVwCRY",
+   "label": "Aissatou"
+  },
+  "awa": {
+   "voice_id": "EXSbulqzBlzMUWQhag8z",
+   "label": "Awa"
+  }
+ },
+ "dialogue": [
+  {
+   "id": "dlg_taxi_01",
+   "cat": "taxi-drivers",
+   "voice": "steve",
+   "ctx": "interpelle un client",
+   "text": "Grand, tu vas où ? Monte seulement, je passe par Ndokoti.",
+   "generation_id": "W8augP0thu0yqpv2syyP",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_taxi_02",
+   "cat": "taxi-drivers",
+   "voice": "ali",
+   "ctx": "dispute une place",
+   "text": "Eh mola, c'est moi qui étais là avant toi ! Avance ton affaire là.",
+   "generation_id": "C5ppqN8pkLc0LXPmbkMz",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_taxi_03",
+   "cat": "taxi-drivers",
+   "voice": "ali",
+   "ctx": "chargeur annonce une destination",
+   "text": "Deïdo, Deïdo, Deïdo ! Une place, une seule place !",
+   "generation_id": "nZ0zOoBky8NAKYLRb2v4",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_taxi_04",
+   "cat": "taxi-drivers",
+   "voice": "steve",
+   "ctx": "véhicule qui coupe la route",
+   "text": "Wèèè ! Tu as acheté le permis au marché ou quoi ?",
+   "generation_id": "clHCn1b89Nc2aQrNIpLi",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_taxi_05",
+   "cat": "taxi-drivers",
+   "voice": "steve",
+   "ctx": "négocie la course",
+   "text": "Bonanjo à deux cents ? Avec cet embouteillage ? Ajoute un peu, mon frère.",
+   "generation_id": "0WXCwLBUULsNh6VrNfjT",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_vend_01",
+   "cat": "vendors",
+   "voice": "ropako",
+   "ctx": "propose ses fruits",
+   "text": "Ma chérie, viens voir les safous, ils sont bien mûrs aujourd'hui.",
+   "generation_id": "8si3D49IoP696hcRfihs",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_vend_02",
+   "cat": "vendors",
+   "voice": "aissatou",
+   "ctx": "plantain braisé",
+   "text": "Le plantain est chaud, le plantain ! Avec les prunes, c'est trois cents.",
+   "generation_id": "aeKQ95DaVDVMiLytqEqg",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_vend_03",
+   "cat": "vendors",
+   "voice": "ropako",
+   "ctx": "négociation",
+   "text": "Asso, à ce prix-là je gagne quoi ? Bon, prends, c'est parce que c'est toi.",
+   "generation_id": "5ljV4ehLVBgMuHd62vBT",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_vend_04",
+   "cat": "vendors",
+   "voice": "awa",
+   "ctx": "eau fraîche",
+   "text": "L'eau glacée ! L'eau glacée ! Cent francs, cent francs !",
+   "generation_id": "Dn5ZKl5MLWri9joNkE2J",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_vend_05",
+   "cat": "vendors",
+   "voice": "aissatou",
+   "ctx": "monnaie",
+   "text": "Tu n'as pas la petite monnaie ? Attends, je demande à ma voisine.",
+   "generation_id": "RIbnd3X9PwUqipiCrk8X",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_ped_01",
+   "cat": "pedestrians",
+   "voice": "awa",
+   "ctx": "demande son chemin",
+   "text": "Pardon, c'est par où pour l'avenue King Akwa ?",
+   "generation_id": "rKZJYzmw3UZPTbak3EDT",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_ped_02",
+   "cat": "pedestrians",
+   "voice": "steve",
+   "ctx": "répond au chemin",
+   "text": "Continue tout droit, au carrefour tu tournes à gauche, ce n'est pas loin.",
+   "generation_id": "liq05dC31SGdla5lRVgb",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_ped_03",
+   "cat": "pedestrians",
+   "voice": "ali",
+   "ctx": "salutation",
+   "text": "Mola, on dit quoi ? Ça fait longtemps !",
+   "generation_id": "5yFugFtie6YlQ07nyaff",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_ped_04",
+   "cat": "pedestrians",
+   "voice": "aissatou",
+   "ctx": "chaleur",
+   "text": "Cette chaleur-là, vraiment... La pluie doit seulement venir.",
+   "generation_id": "H5zSHD4WXQPDPj1Oqyad",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "dlg_ped_05",
+   "cat": "pedestrians",
+   "voice": "ropako",
+   "ctx": "hèle un benskin",
+   "text": "Benskin ! Akwa marché, c'est combien ?",
+   "generation_id": "kdhFygc6bVk3rLafsMx1",
+   "model": "eleven_v4",
+   "language": "fr-CM",
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  }
+ ],
+ "sfx": [
+  {
+   "id": "sfx_traffic_01",
+   "cat": "ambience/traffic",
+   "loop": true,
+   "prompt": "Dense African city street traffic, old cars and small motorcycles idling and crawling, occasional short horn, outdoor, no voices",
+   "generation_id": "hh9CjqiYU7EhmW0GuM8t",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "sfx_traffic_02",
+   "cat": "sfx",
+   "loop": false,
+   "prompt": "Two short impatient taxi car horn honks on a busy street, old sedan horn",
+   "generation_id": "O2xDWItDzm2iGHh2x5NS",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "sfx_traffic_03",
+   "cat": "sfx",
+   "loop": false,
+   "prompt": "Small 125cc motorcycle taxi starting and accelerating away, close pass",
+   "generation_id": "cc7b9L1HsgcJCLfgMuin",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "sfx_traffic_04",
+   "cat": "sfx",
+   "loop": false,
+   "prompt": "Old car braking sharply with slight squeal, then idling engine",
+   "generation_id": "tCjzGc1fgoQkq5S3ZA9b",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "sfx_traffic_05",
+   "cat": "sfx",
+   "loop": false,
+   "prompt": "Old sedan engine cranking and starting, then driving off slowly on dusty road",
+   "generation_id": "EE7TnvnEivCbcHnrcEnp",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "amb_market_01",
+   "cat": "ambience/market",
+   "loop": true,
+   "prompt": "Busy tropical open-air market ambience, crowd murmur, metal bowls, footsteps, no intelligible speech",
+   "generation_id": "jbbP1YevwzaZPvBOWhNI",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "amb_weather_01",
+   "cat": "ambience/weather",
+   "loop": true,
+   "prompt": "Heavy tropical rain on corrugated metal roofs, water running in open street gutters",
+   "generation_id": "hi9dFA2iY1iNSMt88w5K",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "amb_weather_02",
+   "cat": "ambience/weather",
+   "loop": false,
+   "prompt": "Distant tropical thunder rolling over a city before rain, light wind",
+   "generation_id": "D4edR0tW7VK47pyeHCQ7",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "amb_neigh_01",
+   "cat": "ambience/neighborhood",
+   "loop": true,
+   "prompt": "Quiet residential side street in a tropical city, distant traffic, birds, a far radio, a petrol generator humming",
+   "generation_id": "62liFxV3HlsMq2NW3ykD",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  },
+  {
+   "id": "amb_neigh_02",
+   "cat": "ambience/neighborhood",
+   "loop": true,
+   "prompt": "Roadside workshop ambience, hammering on metal, tools clinking, distant motorcycles",
+   "generation_id": "WIW2UkDz0UageV2mwAxd",
+   "model": "eleven_text_to_sound_v3",
+   "language": null,
+   "source": "ElevenLabs",
+   "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
+   "validation": "non écouté / à valider"
+  }
+ ]
+}

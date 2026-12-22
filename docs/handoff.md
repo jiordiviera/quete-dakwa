@@ -1,0 +1,13 @@
+# Passation (22/12/2026)
+## Fait
+- Pipeline OSM → Blender ; build complet avec les nouveaux personnages ; rendus dans `renders/previews/`.
+- GLB `blender/exports/AKWA_PREVIEW.glb` (21 Mo, Draco) : 0 erreur, 19 avertissements (tangentes générées), contenu Draco non vérifié.
+- Catalogue `blender/assets/catalog.json` (70 assets hors personnages), 7 tests (`python3 -m unittest discover -s tests`), docs, 25 sons lancés chez ElevenLabs.
+## Reste
+1. Affichage optimisé dans `tools/viewer/optimize.js` (BatchedMesh, niveaux de détail personnages/véhicules) : 1024x768 sur Iris Xe, 79→12 ms (ensemble) et 57→11 ms (rue), 71 appels. Reste : mesurer en mouvement et sur mobile, cuire les niveaux de détail à l'export.
+2. `?opt=0` affiche le GLB sans optimisation pour comparer.
+   Marche à la 3e personne (`tools/viewer/walk.js`) : V marcher/survoler, ZQSD ou flèches, Maj courir. Collisions bâtiments et murs seulement ; Marche animée sans squelette par nuanceur (`crowd.js`) : joueur et 160 passants en aller-retour (dessinés à moins de 90 m, coût ~4 ms). Pas d'évitement entre personnes. Fluidité à remesurer : la même vue est passée de 11 à 36 ms dans le volet, même foule masquée (cause inconnue). Exige `data/processed/akwa_local.json`.
+3. Personnages : air de famille, poses fixes, pas d'enfants ; les ajouter au catalogue.
+4. Télécharger les MP3 (demander avant), les écouter, compléter les métadonnées.
+## À savoir
+MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commité ; aucun commit sans demande, sans attribution IA.

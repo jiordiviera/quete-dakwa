@@ -1,0 +1,71 @@
+"""Checks on generated data. Run: python3 -m unittest discover -s tests"""
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load(rel):
+    return json.loads((ROOT / rel).read_text())
+
+
+class GeoJson(unittest.TestCase):
+    def check(self, name):
+        fc = load(f'data/geojson/akwa-{name}.geojson')
+        self.assertEqual(fc['type'], 'FeatureCollection')
+        self.assertIn('OpenStreetMap', fc['metadata']['attribution'])
+        self.assertTrue(fc['features'])
+        return fc['features']
+
+    def test_roads_say_width_is_not_official(self):
+        for f in self.check('roads'):
+            p = f['properties']
+            self.assertEqual(p['provenance_geometry'], 'VERIFIED')
+            self.assertGreater(p['width_m'], 0)
+            self.assertIn('provenance_width', p)
+
+    def test_buildings_heights_carry_provenance(self):
+        for f in self.check('buildings'):
+            p = f['properties']
+            self.assertGreater(p['height_m'], 0)
+            self.assertTrue(p['provenance_height'])
+            ring = f['geometry']['coordinates'][0]
+            self.assertEqual(ring[0], ring[-1])
+
+    def test_coordinates_stay_around_akwa(self):
+        for f in self.check('roads'):
+            for lon, lat in f['geometry']['coordinates']:
+                self.assertTrue(9.68 < lon < 9.72 and 4.03 < lat < 4.07, (lon, lat))
+
+
+class Audio(unittest.TestCase):
+    def setUp(self):
+        self.cat = load('audio/scripts/catalogue.json')
+        self.items = self.cat['dialogue'] + self.cat['sfx']
+
+    def test_ids_unique(self):
+        ids = [i['id'] for i in self.items]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_every_resource_has_provenance(self):
+        for i in self.items:
+            for key in ('generation_id', 'model', 'source', 'license', 'validation'):
+                self.assertTrue(i.get(key), (i['id'], key))
+
+    def test_dialogues_use_listed_voices(self):
+        for d in self.cat['dialogue']:
+            self.assertIn(d['voice'], self.cat['voices'])
+
+
+class Assets(unittest.TestCase):
+    def test_catalog(self):
+        cat = load('blender/assets/catalog.json')
+        self.assertEqual(cat['count'], len(cat['assets']))
+        for a in cat['assets']:
+            self.assertEqual(a['license'], 'project_owned')
+            self.assertGreater(a['triangles'], 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

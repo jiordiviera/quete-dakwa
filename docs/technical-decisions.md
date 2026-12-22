@@ -1,0 +1,12 @@
+# Décisions techniques
+- **Blender 5.2.6 LTS** dans `~/.local/opt`, lié en `~/.local/bin/blender` et `tools/blender`.
+- **Projection** UTM 32N, origine locale au centre de zone, unités métriques.
+- **Traitement hors Blender** (`tools/process_osm.py`, shapely) → JSON local ; Blender ne fait que construire.
+- **EEVEE** en arrière-plan (fonctionne sur Iris Xe) ; Cycles disponible via `--engine CYCLES`.
+- **Couleurs de sommets** plutôt que textures : peu de matériaux, GLB léger, pas d'UV.
+- **Instanciation** : un maillage par variante, partagé par toutes les copies.
+- **GLB compressé Draco** (≈13 Mo contre ≈88 Mo) : Three.js doit charger `DRACOLoader`.
+- **Validation** : 0 erreur, 0 avertissement ; le validateur Khronos ne contrôle pas le contenu compressé Draco (`UNSUPPORTED_EXTENSION`).
+- **Modèle IA** : Claude Sonnet (5.5 au début, 5.6 ensuite) ; refonte des personnages confiée à un agent Opus à la demande du propriétaire.
+- **MPFB (personnages MakeHuman)** : installation non autorisée dans la session de production ; personnages générés par le code.
+- Le build ne supprime que les collections `AKWA_*`.
