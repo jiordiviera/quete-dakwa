@@ -108,6 +108,11 @@ export async function createInteractions(
     talking = person;
     current = line;
     voice.pause();
+    const sound = sounds.get(line.voice);
+    if (sound) {
+      voice.src = ROOT + sound.file.replace('audio/', '');
+      voice.play().catch(() => {});
+    }
     show(person, line.text, line.choices ? 'Choisissez (1, 2 ou clic)' : 'E : au revoir', line.choices?.map((c) => c.label));
   }
 

@@ -1,6 +1,6 @@
 // Première mission : porter une commande à l'autre bout du quartier.
 // Personnages et dialogues ARTISTIC (fiction, aucun commerce réel). Montants en francs CFA, fictifs.
-export type Line = { text: string; choices?: { label: string; go: () => Line | null }[] };
+export type Line = { voice: string; text: string; choices?: { label: string; go: () => Line | null }[] };
 export type Step = 'offre' | 'livraison' | 'fini';
 type State = { step: Step; money: number; rode: boolean };
 export type Hud = { money: number; objective: string };
@@ -45,39 +45,39 @@ export function createMission(onHud: (hud: Hud) => void, ride: () => void) {
   function line(role: string): Line | null {
     if (role === SELLER && state.step === 'offre') {
       return {
-        text: "Tu as deux minutes ? Un client attend son paquet de plantains mûrs plus bas. Moi je ne peux pas laisser mon étal. Il te donne 1 500 francs à l'arrivée.",
+        voice: 'dlg_mis_01', text: "Tu as deux minutes ? Un client attend son paquet de plantains mûrs plus bas. Moi je ne peux pas laisser mon étal. Il te donne 1 500 francs à l'arrivée.",
         choices: [
-          { label: "D'accord, je m'en occupe", go: () => { change({ step: 'livraison' }); return { text: 'Merci ! Suis le repère. Si tu es pressé, le benskineur est juste à côté.' }; } },
-          { label: 'Pas maintenant', go: () => ({ text: 'Pas de souci. Repasse quand tu veux.' }) },
+          { label: "D'accord, je m'en occupe", go: () => { change({ step: 'livraison' }); return { voice: 'dlg_mis_02', text: 'Merci ! Suis le repère. Si tu es pressé, le benskineur est juste à côté.' }; } },
+          { label: 'Pas maintenant', go: () => ({ voice: 'dlg_mis_03', text: 'Pas de souci. Repasse quand tu veux.' }) },
         ],
       };
     }
-    if (role === SELLER && state.step === 'livraison') return { text: 'Le client attend toujours. Fais attention au paquet.' };
+    if (role === SELLER && state.step === 'livraison') return { voice: 'dlg_mis_04', text: 'Le client attend toujours. Fais attention au paquet.' };
     if (role === RIDER) {
-      if (state.step !== 'livraison' || state.rode) return { text: 'On va où ? Reviens me voir quand tu as une course.' };
+      if (state.step !== 'livraison' || state.rode) return { voice: 'dlg_mis_05', text: 'On va où ? Reviens me voir quand tu as une course.' };
       return {
-        text: "Jusqu'au client ? C'est 300 francs.",
+        voice: 'dlg_mis_06', text: "Jusqu'au client ? C'est 300 francs.",
         choices: [
           { label: '300 francs, on y va', go: pay(300) },
-          { label: '200 francs ?', go: () => ({ text: 'Avec la circulation de midi ? 250, dernier prix.', choices: [
+          { label: '200 francs ?', go: () => ({ voice: 'dlg_mis_07', text: 'Avec la circulation de midi ? 250, dernier prix.', choices: [
             { label: 'Ça marche pour 250', go: pay(250) },
-            { label: 'Je marche', go: () => ({ text: 'Comme tu veux. Courage avec le soleil !' }) },
+            { label: 'Je marche', go: () => ({ voice: 'dlg_mis_08', text: 'Comme tu veux. Courage avec le soleil !' }) },
           ] }) },
         ],
       };
     }
     if (role === CLIENT) {
-      if (state.step === 'offre') return { text: "J'attends une commande... Ce n'est pas vous ?" };
+      if (state.step === 'offre') return { voice: 'dlg_mis_09', text: "J'attends une commande... Ce n'est pas vous ?" };
       if (state.step === 'livraison') {
         return {
-          text: 'Ah, mes plantains !',
+          voice: 'dlg_mis_10', text: 'Ah, mes plantains !',
           choices: [{ label: 'Voici votre paquet', go: () => {
             change({ step: 'fini', money: state.money + 1500 });
-            return { text: 'Merci beaucoup. Tenez, 1 500 francs. Saluez-la pour moi.' };
+            return { voice: 'dlg_mis_11', text: 'Merci beaucoup. Tenez, 1 500 francs. Saluez-la pour moi.' };
           } }],
         };
       }
-      return { text: 'Les plantains sont parfaits. Bonne journée !' };
+      return { voice: 'dlg_mis_12', text: 'Les plantains sont parfaits. Bonne journée !' };
     }
     return null;
   }
