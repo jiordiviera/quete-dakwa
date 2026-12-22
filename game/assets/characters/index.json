@@ -1,0 +1,15 @@
+{
+  "files": [
+    "char_00.glb",
+    "char_01.glb",
+    "char_02.glb",
+    "char_03.glb",
+    "char_04.glb",
+    "char_05.glb"
+  ],
+  "clips": [
+    "idle",
+    "walk",
+    "run"
+  ]
+}
