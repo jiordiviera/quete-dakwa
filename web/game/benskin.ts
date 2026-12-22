@@ -64,7 +64,7 @@ function roadside(district: District, walk: Awaited<ReturnType<typeof createWalk
 }
 
 export function createShift(
-  characters: GLTF[], moto: THREE.Object3D, district: District, walk: Awaited<ReturnType<typeof createWalk>>,
+  characters: GLTF[], moto: THREE.Object3D, loaded: THREE.Object3D, district: District, walk: Awaited<ReturnType<typeof createWalk>>,
   camera: THREE.PerspectiveCamera, traffic: ReturnType<typeof createTraffic>, events: Events, signal: AbortSignal,
 ) {
   const spots = roadside(district, walk);
@@ -77,12 +77,16 @@ export function createShift(
 
   const object = new THREE.Group();
   const bike = new THREE.Group();
-  const body = moto.clone();
-  body.position.set(0, 0, 0);
-  body.quaternion.identity();
-  body.userData = {};
-  body.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.frustumCulled = false; });
-  bike.add(body);
+  // deux modèles superposés : seul, ou avec le client à l'arrière
+  const [solo, duo] = [moto, loaded].map((model) => {
+    const body = model.clone();
+    body.position.set(0, 0, 0);
+    body.quaternion.identity();
+    body.userData = {};
+    body.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.frustumCulled = false; });
+    bike.add(body);
+    return body;
+  });
   object.add(bike);
 
   const marker = new THREE.OctahedronGeometry(0.22);
@@ -220,7 +224,7 @@ export function createShift(
       if (walk.blocked(head.x + back.x * d, head.z + back.z * d)) { reach = Math.max(1.5, d - 0.5); break; }
     }
     eye.copy(head).addScaledVector(back, reach);
-    eye.y += 1.4 + (6.5 - reach) * 0.4;
+    eye.y += 2.4 + (6.5 - reach) * 0.4;   // au-dessus des bâches des étals
     camera.position.lerp(eye, smooth);
     target.copy(head).addScaledVector(back, -3);
     camera.lookAt(target);
@@ -309,6 +313,8 @@ export function createShift(
       c.sign.rotation.y += dt * 2;
       c.root.rotation.y = Math.atan2(c.position.x - bike.position.x, c.position.z - bike.position.z);
     }
+    duo.visible = !!ride;
+    solo.visible = !ride;
     if (over) return;
     time += dt;
     crashed -= dt;

@@ -163,7 +163,9 @@ def traffic(w, P, cams):
             side = r.choice([-1, 1]); q = off(p, d, side*(road['width']/2 + 0.45))
             if not w.inside(*q) or w.in_building(*q, pad=1.0): continue
             parking.append({'x': round(q[0], 2), 'y': round(q[1], 2), 'heading': round(heading(d), 3)})
-            if r.random() < 0.24 and w.free(q[0], q[1], 2.3):
+            # ni l'avant ni l'arrière sur une chaussée : sinon, au carrefour, la voiture barre la rue voisine
+            clear = all(w.ri.nearest(*off(q, d, 0, along))[0] > 0.1 for along in (-2.2, 0, 2.2))
+            if r.random() < 0.24 and clear and w.free(q[0], q[1], 2.3):
                 P.put(r.choice(['car', 'car', 'taxi', 'moto_parked']), 'vehicles', q, heading((d[0]*side, d[1]*side)), r, props_={'role': 'parked'})
     return parking
 

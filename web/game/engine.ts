@@ -70,7 +70,9 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     gltf.scene.updateMatrixWorld(true);
     const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
     const crowd = createCrowd(gltf.scene, characters);
-    const moto = gltf.scene.children.find((o) => o.name.startsWith('VEH_mototaxi'))?.clone();
+    // modèles _00 et _03 : avec un passager (blender/generators/vehicles.py) ; _05, même rouge, est seul
+    const bike = (variant: string) => gltf.scene.children.find((o) => o.name.startsWith(`VEH_mototaxi_${variant}`))?.clone();
+    const moto = bike('05'), loaded = bike('00');
     const opt = await optimize(gltf.scene, pairs);
     const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal);
     // journée de benskineur : ni mission ni marche, on conduit (walk ne sert que pour les collisions)
@@ -110,7 +112,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     const traffic = createTraffic(gltf.scene, district.roads, opt.refresh, () => { horn.currentTime = 0; horn.play().catch(() => {}); });
     signal.addEventListener('abort', () => horn.pause());
     if (signal.aborted) return;
-    const shift = benskin && moto ? createShift(characters, moto, district, walk, camera, traffic, events, signal) : null;
+    const shift = benskin && moto && loaded ? createShift(characters, moto, loaded, district, walk, camera, traffic, events, signal) : null;
     if (shift) {
       walk.setActive(false);
       controls.enabled = false;
