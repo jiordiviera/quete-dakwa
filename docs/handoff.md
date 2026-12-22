@@ -26,3 +26,8 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 - `optimize.js` : objets hors champ non dessinés, détail complet jusqu'à 14 m, allégé jusqu'à 45 m, petit décor masqué au-delà de 90 m.
 - Vue rue : 4,0 M -> 1,3 M de triangles. Images/s mesurées entre 6 et 32 selon la charge (load ~28) : à remesurer machine au calme.
 - Restant : les personnages fixes forment l'essentiel du coût. Piste : générer de vrais niveaux de détail dans Blender (`people.py`) au lieu de simplifier dans le navigateur ; rendu à résolution réduite si le GPU sature.
+
+## Application (22/12)
+- `web/` : Next.js 16, TypeScript, Tailwind 4, Three.js. `pnpm dev` dans `web/`. Écran titre, `/jouer`, dialogues en React, position sauvegardée dans le navigateur.
+- `web/game/` est le portage de `tools/viewer/` (qui reste comme banc d'essai ; à supprimer quand l'application suffit, pour ne pas maintenir deux copies).
+- Reste : première mission (benskin), réponses du joueur, argent ; déploiement (les fichiers de `public/assets` ne sont pas versionnés).

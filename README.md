@@ -15,3 +15,6 @@ blender -b --python-exit-code 1 --python blender/scripts/build_akwa.py
 - `data/geojson/`, `game/assets/akwa_navdata.json`, `docs/`, `audio/scripts/catalogue.json`
 
 Données cartographiques © les contributeurs d'OpenStreetMap (ODbL).
+
+## Application
+Le jeu (Next.js) est dans `web/` : voir `web/README.md`.

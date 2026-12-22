@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/* Palette du jeu (docs/art-direction.md) */
+@theme {
+  --color-sable: #D5A06B;
+  --color-terre: #C96E43;
+  --color-tropical: #315A43;
+  --color-taxi: #E8B92E;
+  --color-asphalte: #292B2A;
+}
