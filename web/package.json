@@ -10,7 +10,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:static": "node scripts/sync-assets.mjs && STATIC_EXPORT=1 next build",
+    "deploy:cf": "pnpm run build:static && cf deploy ./out"
   },
   "dependencies": {
     "meshoptimizer": "0.22.0",

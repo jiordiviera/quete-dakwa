@@ -43,3 +43,6 @@ next-env.d.ts
 # copiés par scripts/sync-assets.mjs
 /public/assets/
 /public/draco/
+
+# cf
+.cloudflare/
