@@ -50,6 +50,7 @@ export async function createWalk(
   crowd.plan(blocked, (x, z) => inside(sidewalks, x, -z));
   const keys = new Set<string>();
   let active = false, yaw = spawn.yaw, pitch = 0.22, distance = 4.5, drag: number[] | null = null;
+  let stick = { x: 0, y: 0 };   // joystick tactile
   player.position.set(spawn.x, 0, spawn.z);
   player.rotation.y = yaw;
 
@@ -59,14 +60,18 @@ export async function createWalk(
     if (active && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
   }, { signal });
   addEventListener('keyup', (e) => keys.delete(e.code), { signal });
-  addEventListener('blur', () => keys.clear(), { signal });
-  dom.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY]; }, { signal });
-  addEventListener('pointerup', () => { drag = null; }, { signal });
+  addEventListener('blur', () => { keys.clear(); stick = { x: 0, y: 0 }; }, { signal });
+  addEventListener('quete:manche', (e) => { stick = (e as CustomEvent<{ x: number; y: number }>).detail; }, { signal });
+  addEventListener('quete:survol', () => setActive(!active), { signal });
+  dom.addEventListener('pointerdown', (e) => { drag ??= [e.clientX, e.clientY, e.pointerId]; }, { signal });
+  const release = (e: PointerEvent) => { if (drag?.[2] === e.pointerId) drag = null; };
+  addEventListener('pointerup', release, { signal });
+  addEventListener('pointercancel', release, { signal });
   addEventListener('pointermove', (e) => {
-    if (!active || !drag) return;
+    if (!active || !drag || drag[2] !== e.pointerId) return;
     yaw -= (e.clientX - drag[0]) * 0.005;
     pitch = THREE.MathUtils.clamp(pitch + (e.clientY - drag[1]) * 0.004, -0.1, 1.1);
-    drag = [e.clientX, e.clientY];
+    drag = [e.clientX, e.clientY, e.pointerId];
   }, { signal });
   dom.addEventListener('wheel', (e) => {
     if (active) distance = THREE.MathUtils.clamp(distance + Math.sign(e.deltaY) * 0.5, 2, 12);
@@ -88,13 +93,15 @@ export async function createWalk(
     crowd.update(dt, camera);
     if (!active) { crowd.player(player.position, player.rotation.y, 0, dt); return; }
     // codes physiques : ZQSD sur AZERTY = WASD sur QWERTY
-    const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
-    const side = down('KeyD') - down('KeyA');
+    const push = Math.hypot(stick.x, stick.y) > 0.2 ? stick : { x: 0, y: 0 };   // zone morte
+    const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') - push.y;
+    const side = down('KeyD') - down('KeyA') + push.x;
+    const running = !!down('ShiftLeft', 'ShiftRight') || Math.hypot(push.x, push.y) > 0.95;
     yaw += (down('ArrowLeft') - down('ArrowRight')) * 1.8 * dt;
     const move = new THREE.Vector2(side, -forward);  // repère caméra (x, z)
     const y = inside(sidewalks, player.position.x, -player.position.z) ? SIDEWALK : 0;
     if (move.lengthSq()) {
-      const speed = down('ShiftLeft', 'ShiftRight') ? RUN : WALK;
+      const speed = running ? RUN : WALK;
       move.normalize().rotateAround(new THREE.Vector2(), -yaw).multiplyScalar(speed * dt);
       const p = player.position;
       if (!blocked(p.x + move.x, p.z)) p.x += move.x;  // axes séparés : on glisse le long des murs
@@ -104,7 +111,7 @@ export async function createWalk(
       player.rotation.y += turn * Math.min(1, dt * 12);
     }
     player.position.y = y;
-    const pace = move.lengthSq() ? (down('ShiftLeft', 'ShiftRight') ? RUN : WALK) : 0;
+    const pace = move.lengthSq() ? (running ? RUN : WALK) : 0;
     crowd.player(player.position, player.rotation.y, pace, dt);
 
     const head = player.position.clone().add(new THREE.Vector3(0, 1.45, 0));
@@ -112,7 +119,7 @@ export async function createWalk(
     let reach = distance;  // la caméra ne traverse pas les murs
     for (let d = 0.5; d <= distance; d += 0.25) {
       const x = head.x + offset.x * d, z = head.z + offset.z * d;
-      if (head.y + offset.y * d < 3.5 && nearBuilding(x, z, CAMERA_MARGIN)) { reach = Math.max(1.6, d - 0.25); break; }
+      if (head.y + offset.y * d < 3.5 && nearBuilding(x, z, CAMERA_MARGIN)) { reach = Math.max(0.8, d - 0.25); break; }
     }
     camera.position.copy(head).addScaledVector(offset, reach);
     camera.position.y += (distance - reach) * 0.3;  // gêné par un mur : on passe au-dessus

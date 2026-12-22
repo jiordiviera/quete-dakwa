@@ -151,6 +151,7 @@ export async function createInteractions(
     if (e.code === 'Digit1' || e.code === 'Numpad1') choose(0);
     if (e.code === 'Digit2' || e.code === 'Numpad2') choose(1);
   }, { signal });
+  addEventListener('quete:parler', talk, { signal });
   addEventListener('quete:choix', (e) => choose((e as CustomEvent<number>).detail), { signal });
   signal.addEventListener('abort', () => { voice.pause(); ambience.pause(); });
 

@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LoadingScreen from "./LoadingScreen";
 import Taxi from "./Taxi";
+import TouchControls from "./TouchControls";
 import type { Dialogue } from "@/game/interact";
 import type { Hud } from "@/game/mission";
 
+const coarse = "(pointer: coarse)";
+const watchPointer = (change: () => void) => {
+  const media = matchMedia(coarse);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+};
+
 export default function Game() {
+  const touch = useSyncExternalStore(watchPointer, () => matchMedia(coarse).matches, () => false);
   const container = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState({ progress: 0, label: "Préparation" });
   const [error, setError] = useState<string>();
@@ -73,7 +82,7 @@ export default function Game() {
         </div>
       )}
       {dialogue && (
-        <div aria-live="polite" className="absolute bottom-16 left-1/2 w-[min(520px,90vw)] -translate-x-1/2 rounded-xl border-l-4 border-taxi bg-asphalte/95 px-4 py-3">
+        <div aria-live="polite" className={`absolute ${touch ? "bottom-44" : "bottom-16"} left-1/2 z-[6] w-[min(520px,90vw)] -translate-x-1/2 rounded-xl border-l-4 border-taxi bg-asphalte/95 px-4 py-3`}>
           <p className="font-semibold text-taxi">{dialogue.speaker}</p>
           {dialogue.text && <p className="my-1">{dialogue.text}</p>}
           {dialogue.choices && (
@@ -86,12 +95,17 @@ export default function Game() {
               ))}
             </div>
           )}
-          <p className="text-sm text-white/70">{dialogue.hint}</p>
+          {!touch && <p className="text-sm text-white/70">{dialogue.hint}</p>}
         </div>
       )}
-      <p className="absolute bottom-6 left-3 rounded-md bg-asphalte/85 px-3 py-1.5 text-xs">
+      {ready && touch ? (
+        // le bouton reprend l'indication clavier : « E : parler » devient « Parler »
+        <TouchControls talk={dialogue && !dialogue.choices ? dialogue.hint.replace("E : ", "").replace(/^./, (c) => c.toUpperCase()) : null} />
+      ) : (
+        <p className="absolute bottom-6 left-3 rounded-md bg-asphalte/85 px-3 py-1.5 text-xs">
         ZQSD ou flèches : marcher · Maj : courir · Glisser : caméra · E : parler · V : survoler
       </p>
+      )}
       <p className="absolute right-2 bottom-1 text-xs text-asphalte">© les contributeurs d&apos;OpenStreetMap (ODbL)</p>
     </div>
   );

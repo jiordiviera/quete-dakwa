@@ -23,7 +23,7 @@ export default function Home() {
           Marchez dans Akwa, écoutez les vendeuses et le taximan, regardez passer les taxis et les benskins.
         </p>
         <div className={`${enter} [animation-delay:.45s]`}><Menu /></div>
-        <ul className={`${enter} [animation-delay:.6s] hidden flex-wrap gap-4 text-sm text-white/75 sm:flex`}>
+        <ul className={`${enter} [animation-delay:.6s] hidden flex-wrap gap-4 text-sm text-white/75 sm:flex pointer-coarse:hidden`}>
           {controls.map(([key, action]) => (
             <li key={key} className="flex items-center gap-2">
               <kbd className="rounded border border-white/40 bg-white/10 px-2 py-0.5 font-sans text-xs font-semibold">{key}</kbd>{action}

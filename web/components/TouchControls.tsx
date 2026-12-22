@@ -1,0 +1,52 @@
+"use client";
+
+// Commandes au doigt : joystick à gauche, actions à droite. La caméra se tourne en glissant sur l'image.
+import { useRef, useState, type PointerEvent } from "react";
+
+const RADIUS = 44;   // px, course du joystick
+
+const send = (name: string, detail?: unknown) => dispatchEvent(new CustomEvent(name, { detail }));
+
+export default function TouchControls({ talk }: { talk: string | null }) {
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const finger = useRef<number | null>(null);
+
+  function move(e: PointerEvent<HTMLDivElement>) {
+    if (finger.current !== e.pointerId) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    let x = (e.clientX - box.left - box.width / 2) / RADIUS, y = (e.clientY - box.top - box.height / 2) / RADIUS;
+    const length = Math.hypot(x, y);
+    if (length > 1) { x /= length; y /= length; }
+    setKnob({ x, y });
+    send("quete:manche", { x, y });
+  }
+
+  function release(e: PointerEvent<HTMLDivElement>) {
+    if (finger.current !== e.pointerId) return;
+    finger.current = null;
+    setKnob({ x: 0, y: 0 });
+    send("quete:manche", { x: 0, y: 0 });
+  }
+
+  const button = "rounded-full font-semibold shadow-lg select-none active:scale-95";
+
+  return (
+    <>
+      <div
+        aria-label="Joystick : marcher, pousser à fond pour courir" role="group"
+        className="absolute bottom-8 left-5 z-[5] size-32 touch-none rounded-full border-2 border-white/40 bg-asphalte/50 select-none"
+        onPointerDown={(e) => { finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
+        onPointerMove={move} onPointerUp={release} onPointerCancel={release}
+      >
+        <div className="pointer-events-none absolute top-1/2 left-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80"
+          style={{ marginLeft: knob.x * RADIUS, marginTop: knob.y * RADIUS }} />
+      </div>
+      <div className="absolute right-5 bottom-8 z-[5] flex flex-col items-end gap-3">
+        <button type="button" className={`${button} bg-asphalte/85 px-4 py-2 text-sm`} onClick={() => send("quete:survol")}>Survol</button>
+        {talk && (
+          <button type="button" className={`${button} h-20 min-w-20 bg-taxi px-4 text-asphalte`} onClick={() => send("quete:parler")}>{talk}</button>
+        )}
+      </div>
+    </>
+  );
+}
