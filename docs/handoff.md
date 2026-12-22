@@ -59,7 +59,7 @@ et véhicules garés.
 - Noms de commerces et de bâtiments inventés (ARTISTIC, `config/noms_inventes.json`, appliqué par `tools/process_osm.py`), demandé pour le concours. Cela fait exception à la règle « ne pas inventer de nom » : ils ne sont jamais présentés comme réels.
 - En attente : accord pour déployer (anglais et noms inventés).
 
-## Déploiement Cloudflare (préparé, pas fait)
-- `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). Essai à blanc réussi ; aucun envoi.
+## Déploiement Cloudflare (version d'essai en ligne)
+- `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
 - Le domaine akwa.jiordiviera.me reste sur le VPS (PM2) tant qu'il n'est pas basculé.
 - Plus tard : le dynamique dans un Worker d'API séparé ; le suivi des joueurs reste à choisir.
