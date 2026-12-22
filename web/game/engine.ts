@@ -8,6 +8,7 @@ import { createInteractions, type Dialogue } from './interact';
 import { pairSilhouettes } from './lod';
 import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
+import { createTraffic } from './traffic';
 import { createWalk } from './walk';
 
 export type GameEvents = {
@@ -62,10 +63,16 @@ export function createGame(container: HTMLElement, events: GameEvents) {
     const opt = await optimize(gltf.scene, pairs);
     const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal);
     const talk = await createInteractions(characters, walk, events.onDialogue, signal);
+    const district = await (await fetch('/assets/akwa_local.json', { signal })).json();
+    const horn = new Audio('/assets/audio/sfx/sfx_traffic_02.mp3');
+    horn.volume = 0.5;
+    const traffic = createTraffic(gltf.scene, district.roads, opt.refresh, () => { horn.currentTime = 0; horn.play().catch(() => {}); });
+    signal.addEventListener('abort', () => horn.pause());
     if (signal.aborted) return;
     scene.add(opt.object, crowd.object, talk.object);
     // ?stats : images par seconde et triangles, pour mesurer
-    const stats = new URLSearchParams(location.search).has('stats') ? { frames: 0, since: performance.now() } : null;
+    const stats = new URLSearchParams(location.search).has('stats') ? { frames: 0, traffic: 0, since: performance.now() } : null;
+    const noTraffic = new URLSearchParams(location.search).has('fige');
 
     const save = () => {
       const { x, z } = walk.player.position;
@@ -80,12 +87,15 @@ export function createGame(container: HTMLElement, events: GameEvents) {
       const dt = Math.min(clock.getDelta(), 0.05);
       walk.update(dt);
       talk.update(dt);
+      const before = performance.now();
+      if (!noTraffic) traffic.update(dt, walk.player.position);
+      if (stats) stats.traffic += performance.now() - before;
       opt.update(camera);
       renderer.render(scene, camera);
       if (stats && ++stats.frames && performance.now() - stats.since >= 1000) {
         const fps = Math.round(stats.frames * 1000 / (performance.now() - stats.since));
-        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${pairs.size} silhouettes`;
-        Object.assign(stats, { frames: 0, since: performance.now() });
+        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${pairs.size} silhouettes · ${traffic.count} véhicules · circulation ${(stats.traffic / stats.frames).toFixed(1)} ms`;
+        Object.assign(stats, { frames: 0, traffic: 0, since: performance.now() });
       }
     });
     events.onReady();

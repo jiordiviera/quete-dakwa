@@ -37,7 +37,7 @@ const signature = (geo: THREE.BufferGeometry) => Object.keys(geo.attributes).sor
 
 type Item = {
   batch: THREE.BatchedMesh; instance: number; levels: number[]; tris: number[]; sphere: THREE.Sphere;
-  level: number; visible: boolean; near: boolean; detail: boolean;
+  level: number; visible: boolean; near: boolean; detail: boolean; moved?: boolean;
 };
 
 export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()) {
@@ -77,6 +77,7 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
   };
 
   const out = new THREE.Group(), items: Item[] = [];
+  const itemOf = new Map<THREE.Object3D, Item>();
   for (const { material, meshes } of groups.values()) {
     const geos = [...new Set(meshes.map((m) => m.geometry))];
     const unique = new Set(geos.flatMap(levelsOf));
@@ -94,9 +95,23 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
       batch.setMatrixAt(instance, mesh.matrixWorld);
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
       const sphere = mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld);
-      items.push({ batch, instance, levels, tris, sphere, level: 0, visible: true, near: true, detail: !lodGeometries.has(mesh.geometry) });
+      const item: Item = { batch, instance, levels, tris, sphere, level: 0, visible: true, near: true, detail: !lodGeometries.has(mesh.geometry) };
+      items.push(item);
+      itemOf.set(mesh, item);
     }
     out.add(batch);
+  }
+
+  /** Après avoir déplacé un objet d'origine : reporte sa position dans les lots. */
+  function refresh(object: THREE.Object3D) {
+    object.updateMatrixWorld(true);
+    object.traverse((mesh) => {
+      const it = itemOf.get(mesh);
+      if (!it) return;
+      it.batch.setMatrixAt(it.instance, mesh.matrixWorld);
+      it.sphere.copy((mesh as THREE.Mesh).geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld);
+      it.moved = true;
+    });
   }
 
   const last = new THREE.Vector3(Infinity, 0, 0);
@@ -110,7 +125,8 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
     stats.drawn = 0;
     stats.triangles.fill(0);
     for (const it of items) {
-      if (moved) {
+      if (moved || it.moved) {
+        it.moved = false;
         const distance = camera.position.distanceTo(it.sphere.center) - it.sphere.radius;
         const level = distance < NEAR ? 0 : distance < MID ? 1 : 2;
         const r = it.sphere.radius;
@@ -125,5 +141,5 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
   }
   // triangles des personnages et véhicules à chaque niveau (mesure de l'allègement)
   const lod = [0, 1, 2].map((l) => items.reduce((sum, it) => sum + (it.detail ? 0 : it.tris[l]), 0));
-  return { lod, object: out, update, batches: out.children.length, instances: items.length, stats };
+  return { lod, object: out, update, refresh, batches: out.children.length, instances: items.length, stats };
 }
