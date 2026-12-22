@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Blocked } from './crowd';
+import { CLIENT, RIDER, type createMission, type Line } from './mission';
 import type { createWalk } from './walk';
 
-export type Dialogue = { speaker: string; text: string; hint: string };
+export type Dialogue = { speaker: string; text: string; hint: string; choices?: string[] };
 type Sound = { id: string; file: string; text?: string };
 
 const ROOT = '/assets/audio/';
@@ -20,15 +21,18 @@ const PEOPLE = [
   { role: "Vendeuse d'eau", model: 2, at: [72.0, -112.0], lines: ['dlg_vend_04'] },
   { role: 'Taximan', model: 1, at: [86.0, -116.0], lines: ['dlg_taxi_01', 'dlg_taxi_05', 'dlg_taxi_04'] },
   { role: 'Chargeur', model: 3, at: [66.0, -104.0], lines: ['dlg_taxi_03', 'dlg_taxi_02'] },
+  { role: CLIENT, model: 1, at: [20.0, -70.0], lines: [] as string[] },
+  // le benskineur est assis sur sa moto (modèle du quartier), pas un personnage debout
+  { role: RIDER, model: -1, at: [84.0, -120.0], lines: [] as string[] },
 ];
 
 type Person = (typeof PEOPLE)[number] & {
-  root: THREE.Object3D; mixer: THREE.AnimationMixer; sign: THREE.Mesh; position: THREE.Vector3; next: number;
+  root: THREE.Object3D; mixer: THREE.AnimationMixer | null; sign: THREE.Mesh; position: THREE.Vector3; next: number;
 };
 
 /** Premier point libre autour de la cible. */
 function settle([x, z]: number[], blocked: Blocked, taken: THREE.Vector3[]) {
-  for (let r = 0; r < 8; r += 0.4) {
+  for (let r = 0; r < 16; r += 0.4) {
     for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
       const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       if (!blocked(px, pz) && taken.every((t) => Math.hypot(t.x - px, t.z - pz) > 2)) return new THREE.Vector3(px, 0, pz);
@@ -40,6 +44,7 @@ function settle([x, z]: number[], blocked: Blocked, taken: THREE.Vector3[]) {
 export async function createInteractions(
   characters: GLTF[], walk: Awaited<ReturnType<typeof createWalk>>,
   onDialogue: (dialogue: Dialogue | null) => void, signal: AbortSignal,
+  mission: ReturnType<typeof createMission>, moto: THREE.Object3D | undefined,
 ) {
   const catalogue = await (await fetch(ROOT + 'scripts/catalogue.json', { signal })).json();
   const sounds = new Map(([...catalogue.dialogue, ...catalogue.sfx] as Sound[]).map((s) => [s.id, s]));
@@ -49,22 +54,35 @@ export async function createInteractions(
 
   const taken: THREE.Vector3[] = [];
   const people = PEOPLE.map((spec, i) => {
-    const gltf = characters[spec.model % characters.length];
-    const root = cloneSkeleton(gltf.scene);
-    root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.frustumCulled = false; });
-    const position = settle(spec.at, walk.blocked, taken);
+    // le client attend sur un trottoir, pas sur la chaussée
+    const position = settle(spec.at, spec.role === CLIENT ? (x, z) => walk.blocked(x, z) || !walk.ground(x, z) : walk.blocked, taken);
     taken.push(position);
     position.y = walk.ground(position.x, position.z);
+    let root: THREE.Object3D, mixer: THREE.AnimationMixer | null = null;
+    if (spec.model < 0) {
+      root = moto ? moto.clone() : new THREE.Group();
+      root.userData = {};
+    } else {
+      const gltf = characters[spec.model % characters.length];
+      root = cloneSkeleton(gltf.scene);
+      mixer = new THREE.AnimationMixer(root);
+      const idle = mixer.clipAction(gltf.animations.find((c) => c.name === 'idle')!);
+      idle.time = i * 0.4;
+      idle.play();
+    }
+    root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.frustumCulled = false; });
     root.position.copy(position);
-    const mixer = new THREE.AnimationMixer(root);
-    const idle = mixer.clipAction(gltf.animations.find((c) => c.name === 'idle')!);
-    idle.time = i * 0.4;
-    idle.play();
     const sign = new THREE.Mesh(marker, markerMaterial);
     sign.position.copy(position).y += 2.15;
     object.add(root, sign);
     return { ...spec, root, mixer, sign, position, next: 0 };
   });
+
+  // colonne de lumière : la personne à rejoindre se voit de loin
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 30, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#E8B92E', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+  object.add(beacon);
+  let current: Line | null = null;
 
   const voice = new Audio();
   const ambience = new Audio(ROOT + sounds.get('sfx_traffic_01')!.file.replace('audio/', ''));
@@ -72,29 +90,50 @@ export async function createInteractions(
   ambience.volume = 0.25;
   let talking: Person | null = null, near: Person | null = null, time = 0, shown = '';
 
-  function show(person: Person | null, line = '', more = false) {
+  function show(person: Person | null, line = '', hint = 'E : parler', choices?: string[]) {
     const key = person ? `${person.role}|${line}` : '';
     if (key === shown) return;   // l'interface React ne se met à jour qu'au changement
     shown = key;
-    onDialogue(person && { speaker: person.role, text: line, hint: line ? (more ? 'E : continuer' : 'E : au revoir') : 'E : parler' });
+    onDialogue(person && { speaker: person.role, text: line, hint, choices });
   }
 
   function close() {
     talking = null;
+    current = null;
     voice.pause();
     show(null);
+  }
+
+  function say(person: Person, line: Line) {
+    talking = person;
+    current = line;
+    voice.pause();
+    show(person, line.text, line.choices ? 'Choisissez (1, 2 ou clic)' : 'E : au revoir', line.choices?.map((c) => c.label));
+  }
+
+  function choose(index: number) {
+    const choice = current?.choices?.[index];
+    if (!choice || !talking) return;
+    const person = talking, next = choice.go();
+    if (next) say(person, next);
+    else close();
   }
 
   function talk() {
     if (!walk.active) return;
     const person = talking || near;
     if (!person) return;
+    if (current) { if (!current.choices) close(); return; }
+    if (!talking) {
+      const line = mission.line(person.role);
+      if (line) { say(person, line); return; }
+    }
     if (talking && person.next >= person.lines.length) { person.next = 0; close(); return; }
     talking = person;
     const sound = sounds.get(person.lines[person.next++])!;
     voice.src = ROOT + sound.file.replace('audio/', '');
     voice.play().catch(() => {});   // le texte reste lisible si le son est refusé
-    show(person, sound.text, person.next < person.lines.length);
+    show(person, sound.text, person.next < person.lines.length ? 'E : continuer' : 'E : au revoir');
   }
 
   // les navigateurs n'autorisent le son qu'après un geste
@@ -104,7 +143,10 @@ export async function createInteractions(
     unlock();
     if (e.code === 'KeyE' && !e.repeat) talk();
     if (e.code === 'Escape') close();
+    if (e.code === 'Digit1' || e.code === 'Numpad1') choose(0);
+    if (e.code === 'Digit2' || e.code === 'Numpad2') choose(1);
   }, { signal });
+  addEventListener('quete:choix', (e) => choose((e as CustomEvent<number>).detail), { signal });
   signal.addEventListener('abort', () => { voice.pause(); ambience.pause(); });
 
   function update(dt: number) {
@@ -112,21 +154,25 @@ export async function createInteractions(
     const player = walk.player.position;
     let best: Person | null = null, bestDistance = RANGE;
     for (const person of people) {
-      person.mixer.update(dt);
+      person.mixer?.update(dt);
       person.sign.rotation.y = time * 1.5;
       const dx = player.x - person.position.x, dz = player.z - person.position.z, d = Math.hypot(dx, dz);
-      if (d < 8) {  // on se tourne vers le joueur
+      if (d < 8 && person.mixer) {  // on se tourne vers le joueur
         const turn = Math.atan2(-dx, -dz) - person.root.rotation.y;
         person.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 4);
       }
       if (d < bestDistance) { best = person; bestDistance = d; }
     }
     near = best as Person | null;
+    const goal = people.find((p) => p.role === mission.target());
+    beacon.visible = !!goal && player.distanceTo(goal.position) > 6;
+    if (goal) beacon.position.copy(goal.position).y += 17;
     if (talking) {
       if (!walk.active || talking.position.distanceTo(player) > LEAVE) { talking.next = 0; close(); }
     } else if (near && walk.active) show(near);
     else show(null);
   }
 
-  return { object, update, talk, people };
+  const where = (role: string | null) => people.find((p) => p.role === role)?.position;
+  return { object, update, talk, people, where, close };
 }

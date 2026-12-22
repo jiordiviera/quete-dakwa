@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCrowd, loadCharacters } from './crowd';
 import { createInteractions, type Dialogue } from './interact';
 import { pairSilhouettes } from './lod';
+import { createMission, type Hud } from './mission';
 import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
@@ -16,6 +17,9 @@ export type GameEvents = {
   onReady: () => void;
   onError: (message: string) => void;
   onDialogue: (dialogue: Dialogue | null) => void;
+  onHud: (hud: Hud) => void;
+  onGoal: (goal: { distance: number; angle: number } | null) => void;
+  onRide: () => void;
 };
 
 const START = { x: 80, z: -118.5, yaw: Math.PI * 0.75 };
@@ -64,9 +68,38 @@ export function createGame(container: HTMLElement, events: GameEvents) {
     gltf.scene.updateMatrixWorld(true);
     const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
     const crowd = createCrowd(gltf.scene, characters);
+    const moto = gltf.scene.children.find((o) => o.name.startsWith('VEH_mototaxi'))?.clone();
     const opt = await optimize(gltf.scene, pairs);
     const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal);
-    const talk = await createInteractions(characters, walk, events.onDialogue, signal);
+    let arrive = () => {};
+    const mission = createMission(events.onHud, () => arrive());
+    const talk = await createInteractions(characters, walk, events.onDialogue, signal, mission, moto);
+    arrive = () => {   // course en benskin : on descend à côté du client
+      const client = talk.where(mission.target());
+      if (!client) return;
+      events.onRide();
+      const around = Array.from({ length: 16 }, (_, i) => {
+        const a = i * Math.PI / 8;
+        return { x: client.x + Math.cos(a) * 2.2, z: client.z + Math.sin(a) * 2.2 };
+      }).filter((p) => !walk.blocked(p.x, p.z));
+      const spot = around.find((p) => walk.ground(p.x, p.z)) ?? around[0];
+      if (spot) walk.place(spot.x, spot.z, client);
+    };
+    mission.hud();
+    let shownGoal = '';
+    const look = new THREE.Vector3();
+    const point = () => {   // distance et direction du but, par rapport à la caméra
+      const to = talk.where(mission.target()), from = walk.player.position;
+      let goal: { distance: number; angle: number } | null = null;
+      if (to) {
+        camera.getWorldDirection(look);
+        const dx = to.x - from.x, dz = to.z - from.z;
+        const angle = Math.atan2(look.x * dz - look.z * dx, look.x * dx + look.z * dz);
+        goal = { distance: Math.round(Math.hypot(dx, dz)), angle: Math.round(angle * 180 / Math.PI / 5) * 5 };
+      }
+      const key = JSON.stringify(goal);
+      if (key !== shownGoal) { shownGoal = key; events.onGoal(goal); }
+    };
     events.onProgress(0.94, 'Mise en route de la circulation');
     const district = await (await fetch('/assets/akwa_local.json', { signal })).json();
     const horn = new Audio('/assets/audio/sfx/sfx_traffic_02.mp3');
@@ -92,6 +125,7 @@ export function createGame(container: HTMLElement, events: GameEvents) {
       const dt = Math.min(clock.getDelta(), 0.05);
       walk.update(dt);
       talk.update(dt);
+      point();
       const before = performance.now();
       if (!noTraffic) traffic.update(dt, walk.player.position);
       if (stats) stats.traffic += performance.now() - before;

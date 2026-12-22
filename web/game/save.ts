@@ -1,4 +1,6 @@
 // Sauvegarde locale au navigateur : position et orientation du joueur.
+import { clearMission } from './mission';
+
 export type Save = { x: number; z: number; yaw: number };
 const KEY = 'quete-dakwa:position';
 
@@ -15,4 +17,7 @@ export function writeSave(save: Save) {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* stockage refusé */ }
 }
 
-export const clearSave = () => localStorage.removeItem(KEY);
+export const clearSave = () => {
+  localStorage.removeItem(KEY);
+  clearMission();   // nouvelle partie : la mission repart aussi
+};

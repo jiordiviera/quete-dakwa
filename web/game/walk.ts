@@ -119,7 +119,14 @@ export async function createWalk(
     camera.lookAt(head);
   }
 
+  /** Pose le joueur et tourne la caméra vers ce qu'il doit voir. */
+  function place(x: number, z: number, look: THREE.Vector3) {
+    player.position.set(x, 0, z);
+    yaw = Math.atan2(x - look.x, z - look.z);
+    player.rotation.y = yaw;
+  }
+
   setActive(true);
   const ground = (x: number, z: number) => (inside(sidewalks, x, -z) ? SIDEWALK : 0);
-  return { player, update, setActive, blocked, ground, get active() { return active; } };
+  return { player, update, place, setActive, blocked, ground, get active() { return active; } };
 }
