@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js';
 
-const NEAR = 30, MID = 110;           // mètres : détail complet / allégé / très allégé
-const HIDE_SMALL = 380, SMALL = 1.5;  // les petits objets très loin ne sont plus dessinés
+const NEAR = 14, MID = 45;            // mètres : détail complet / allégé / très allégé
+const HIDE_SMALL = 250, SMALL = 1.5;  // les petits objets très loin ne sont plus dessinés
+const HIDE_TINY = 90, TINY = 0.5;     // idem plus tôt pour le menu décor (hors personnages et véhicules)
 const MIN_TRIS = 400;                 // en dessous, pas de version allégée
 
 function simplified(geo, ratio, error) {
-  const index = geo.index.array, pos = geo.attributes.position;
+  const index = geo.index.array;
+  const pos = geo.attributes.position;
   const xyz = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) xyz.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
   const target = Math.floor(index.length * ratio / 3) * 3;
@@ -75,27 +77,43 @@ export async function optimize(root) {
     batch.perObjectFrustumCulled = false;  // le tri par objet en JS coûte plus qu'il ne rapporte ici
     const ids = new Map([...unique].map((g) => [g, batch.addGeometry(g)]));
     for (const mesh of meshes) {
-      const levels = levelsOf(mesh.geometry).map((g) => ids.get(g));
+      const geometries = levelsOf(mesh.geometry);
+      const levels = geometries.map((g) => ids.get(g));
+      const tris = geometries.map((g) => g.index.count / 3);
       const instance = batch.addInstance(levels[0]);
       batch.setMatrixAt(instance, mesh.matrixWorld);
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
       const sphere = mesh.geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld);
-      items.push({ batch, instance, levels, sphere, level: 0, visible: true });
+      items.push({ batch, instance, levels, tris, sphere, level: 0, visible: true, near: true, detail: !lodGeometries.has(mesh.geometry) });
     }
     out.add(batch);
   }
 
   const last = new THREE.Vector3(Infinity, 0, 0);
+  const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  const stats = { drawn: 0, triangles: [0, 0, 0] };
   function update(camera) {
-    if (camera.position.distanceToSquared(last) < 4) return;  // recalcul tous les 2 m
-    last.copy(camera.position);
+    camera.updateMatrixWorld();
+    const moved = camera.position.distanceToSquared(last) >= 4;  // distances : tous les 2 m
+    if (moved) last.copy(camera.position);
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    stats.drawn = 0;
+    stats.triangles.fill(0);
     for (const it of items) {
-      const distance = camera.position.distanceTo(it.sphere.center) - it.sphere.radius;
-      const level = distance < NEAR ? 0 : distance < MID ? 1 : 2;
-      const visible = !(it.sphere.radius < SMALL && distance > HIDE_SMALL);
-      if (level !== it.level) { it.batch.setGeometryIdAt(it.instance, it.levels[level]); it.level = level; }
+      if (moved) {
+        const distance = camera.position.distanceTo(it.sphere.center) - it.sphere.radius;
+        const level = distance < NEAR ? 0 : distance < MID ? 1 : 2;
+        const r = it.sphere.radius;
+        it.near = !(r < SMALL && distance > HIDE_SMALL) && !(it.detail && r < TINY && distance > HIDE_TINY);
+        if (level !== it.level) { it.batch.setGeometryIdAt(it.instance, it.levels[level]); it.level = level; }
+      }
+      // hors champ : on ne dessine pas (chaque image, la caméra peut tourner sur place)
+      const visible = it.near && frustum.intersectsSphere(it.sphere);
       if (visible !== it.visible) { it.batch.setVisibleAt(it.instance, visible); it.visible = visible; }
+      if (visible) { stats.drawn++; stats.triangles[it.level] += it.tris[it.level]; }
     }
   }
-  return { object: out, update, batches: out.children.length, instances: items.length };
+  // triangles des personnages et véhicules à chaque niveau (mesure de l'allègement)
+  const lod = [0, 1, 2].map((l) => items.reduce((sum, it) => sum + (it.detail ? 0 : it.tris[l]), 0));
+  return { lod, object: out, update, batches: out.children.length, instances: items.length, stats };
 }

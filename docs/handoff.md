@@ -21,3 +21,8 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 - `tools/viewer/interact.js` : 5 personnes à aborder près du départ (touche E), sous-titres, voix, fond sonore de circulation. Rôles et emplacements ARTISTIC.
 - 25 MP3 dans `audio/{dialogue,sfx,ambience}` (catalogue complété). Aucun écouté : faire valider les voix et expressions par une personne de Douala.
 - Reste : réponses du joueur, première mission (benskin), ambiances et klaxons pas encore joués sauf `sfx_traffic_01`.
+
+## Performances (22/12)
+- `optimize.js` : objets hors champ non dessinés, détail complet jusqu'à 14 m, allégé jusqu'à 45 m, petit décor masqué au-delà de 90 m.
+- Vue rue : 4,0 M -> 1,3 M de triangles. Images/s mesurées entre 6 et 32 selon la charge (load ~28) : à remesurer machine au calme.
+- Restant : les personnages fixes forment l'essentiel du coût. Piste : générer de vrais niveaux de détail dans Blender (`people.py`) au lieu de simplifier dans le navigateur ; rendu à résolution réduite si le GPU sature.
