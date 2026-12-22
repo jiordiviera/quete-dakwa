@@ -99,6 +99,8 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
       items.push(item);
       itemOf.set(mesh, item);
     }
+    // ombres : seul le décor fixe en projette (la carte d'ombres n'est pas redessinée à chaque image)
+    batch.userData.fixe = meshes.every((m) => !lodGeometries.has(m.geometry));
     out.add(batch);
   }
 
@@ -117,7 +119,7 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
   const last = new THREE.Vector3(Infinity, 0, 0);
   const frustum = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const stats = { drawn: 0, triangles: [0, 0, 0] };
-  function update(camera: THREE.PerspectiveCamera) {
+  function update(camera: THREE.PerspectiveCamera, margin = 0) {
     camera.updateMatrixWorld();
     const moved = camera.position.distanceToSquared(last) >= 4;  // distances : tous les 2 m
     if (moved) last.copy(camera.position);
@@ -134,7 +136,9 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
         if (level !== it.level) { it.batch.setGeometryIdAt(it.instance, it.levels[level]); it.level = level; }
       }
       // hors champ : on ne dessine pas (chaque image, la caméra peut tourner sur place)
+      it.sphere.radius += margin;
       const visible = it.near && frustum.intersectsSphere(it.sphere);
+      it.sphere.radius -= margin;
       if (visible !== it.visible) { it.batch.setVisibleAt(it.instance, visible); it.visible = visible; }
       if (visible) { stats.drawn++; stats.triangles[it.level] += it.tris[it.level]; }
     }

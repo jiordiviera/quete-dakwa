@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
+    ".cloudflare/**",
     "build/**",
     "next-env.d.ts",
     "public/**",

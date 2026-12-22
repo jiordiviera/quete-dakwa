@@ -33,17 +33,28 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const { signal } = abort;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  // netteté sur les écrans à mise à l'échelle ; plafonné à 1,5 pour les cartes graphiques intégrées
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
+  // ombres : pas sur les écrans tactiles (téléphones), la passe en plus y coûte trop. ?ombres=0 pour comparer.
+  const shadows = new URLSearchParams(location.search).get('ombres') !== '0' && !window.matchMedia('(pointer: coarse)').matches;
+  renderer.shadowMap.enabled = shadows;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  // netteté sur les écrans à mise à l'échelle ; plafonnée pour les cartes graphiques intégrées
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, shadows ? 1.25 : 1.5));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9c4cc');
-  scene.add(new THREE.HemisphereLight('#dfeaf5', '#8a6a4a', 2.0));
-  const sun = new THREE.DirectionalLight('#fff1d8', 2.2);
-  sun.position.set(120, 200, 80);
-  scene.add(sun);
+  scene.fog = new THREE.Fog('#b9c4cc', 110, 620);   // brume : même teinte que le ciel
+  scene.add(new THREE.HemisphereLight('#dfeaf5', '#9a7a5a', 2.3));
+  const sun = new THREE.DirectionalLight('#fff1d8', 2.8);
+  const sunOffset = new THREE.Vector3(80, 240, 60);
+  sun.position.copy(sunOffset);
+  sun.castShadow = shadows;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.4;
+  Object.assign(sun.shadow.camera, { near: 1, far: 700 });
+  scene.add(sun, sun.target);
 
   const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.5, 2000);
   camera.position.set(150, 170, 220);
@@ -145,6 +156,49 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     window.addEventListener('pagehide', save, { signal });
     signal.addEventListener('abort', () => { window.clearInterval(saving); save(); });
 
+    if (shadows) {
+      // les marqueurs et balises (matériau sans éclairage) ne projettent pas d'ombre
+      scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || (mesh.material as THREE.MeshBasicMaterial).isMeshBasicMaterial) return;
+        mesh.receiveShadow = true;
+        mesh.castShadow = mesh.userData.fixe === true;
+      });
+      renderer.shadowMap.autoUpdate = false;   // redessinée seulement quand elle doit changer
+    }
+    // la carte d'ombres suit le joueur ; plus large quand la caméra monte
+    let half = 0, age = 30;
+    const lightShadows = (focus: THREE.Vector3) => {
+      const size = Math.min(320, Math.max(60, Math.ceil(camera.position.y * 1.4 / 20) * 20));
+      if (size !== half) {
+        half = size;
+        Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
+        sun.shadow.camera.updateProjectionMatrix();
+      }
+      const step = half / 8;   // la carte reste fixe tant que le joueur ne s'est pas assez éloigné
+      const x = Math.round(focus.x / step) * step, z = Math.round(focus.z / step) * step;
+      // de temps en temps aussi : la caméra a pu tourner et découvrir d'autres bâtiments
+      if (x !== sun.target.position.x || z !== sun.target.position.z || ++age >= 30) {
+        age = 0;
+        sun.target.position.set(x, 0, z);
+        sun.position.copy(sun.target.position).add(sunOffset);
+        renderer.shadowMap.needsUpdate = true;
+      }
+    };
+
+    // machine trop juste : moins de 45 img/s pendant 6 s, on coupe les ombres (?ombres=1 les force)
+    const slow = { frames: 0, since: performance.now(), count: 0 };
+    const forced = new URLSearchParams(location.search).get('ombres') === '1';
+    const watchSpeed = () => {
+      const ms = performance.now() - slow.since;
+      slow.frames++;
+      if (ms < 3000) return;
+      // une fenêtre bien plus longue : l'onglet était en arrière-plan, on ne compte pas
+      slow.count = ms < 4000 && slow.frames * 1000 / ms < 45 ? slow.count + 1 : 0;
+      Object.assign(slow, { frames: 0, since: performance.now() });
+      if (slow.count >= 2) sun.castShadow = false;
+    };
+
     const clock = new THREE.Clock();
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -159,7 +213,12 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       const before = performance.now();
       if (!noTraffic) traffic.update(dt, shift?.position ?? walk.player.position);
       if (stats) stats.traffic += performance.now() - before;
-      opt.update(camera);
+      // marge : un bâtiment juste hors champ garde son ombre dans l'image
+      opt.update(camera, shadows ? 40 : 0);
+      if (sun.castShadow) {
+        lightShadows(shift?.position ?? walk.player.position);
+        if (!forced) watchSpeed();
+      }
       renderer.render(scene, camera);
       if (stats && ++stats.frames && performance.now() - stats.since >= 1000) {
         const fps = Math.round(stats.frames * 1000 / (performance.now() - stats.since));
