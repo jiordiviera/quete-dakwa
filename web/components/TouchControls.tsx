@@ -28,7 +28,7 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
     send("quete:manche", { x: 0, y: 0 });
   }
 
-  const button = "font-titre rounded-full font-semibold shadow-lg select-none active:scale-95";
+  const button = "bouton select-none";
 
   return (
     <>
@@ -42,9 +42,9 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
           style={{ marginLeft: knob.x * RADIUS, marginTop: knob.y * RADIUS }} />
       </div>
       <div className="absolute right-5 bottom-8 z-[5] flex flex-col items-end gap-3">
-        {!drive && <button type="button" className={`${button} bg-asphalte/85 px-4 py-2 text-sm`} onClick={() => send("quete:survol")}>Survol</button>}
+        {!drive && <button type="button" className={`${button} text-sm`} onClick={() => send("quete:survol")}>Survol</button>}
         {talk && (
-          <button type="button" className={`${button} h-20 min-w-20 bg-taxi px-4 text-asphalte`} onClick={() => send("quete:parler")}>{talk}</button>
+          <button type="button" className={`${button} h-16 min-w-24 text-lg`} onClick={() => send("quete:parler")}>{talk}</button>
         )}
       </div>
     </>

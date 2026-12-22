@@ -19,3 +19,12 @@
 @keyframes entree { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes traversee { from { transform: translateX(-20vw); } to { transform: translateX(110vw); } }
 @keyframes cahot { 50% { transform: translateY(-1.5px); } }
+
+/* Charte de la page d'accueil, reprise dans le jeu : boutons jaunes à ombre terre cuite,
+   pastilles vert tropical, panneaux asphalte, touches de clavier. */
+@layer components {
+  .panneau { @apply rounded-2xl border border-white/15 bg-asphalte/90 shadow-xl; }
+  .bouton { @apply rounded-xl bg-taxi px-4 py-2.5 font-titre font-bold text-asphalte shadow-[0_5px_0_var(--color-terre)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-1 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white; }
+  .pastille { @apply inline-block rounded-full bg-tropical px-3 py-1 font-titre text-xs font-semibold tracking-widest text-white uppercase; }
+  .touche { @apply rounded border border-white/40 bg-white/10 px-2 py-0.5 font-sans text-xs font-semibold; }
+}

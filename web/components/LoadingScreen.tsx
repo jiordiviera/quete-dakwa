@@ -25,7 +25,7 @@ export default function LoadingScreen({ progress, label, done, error }: {
   const percent = Math.round(progress * 100);
 
   return (
-    <div className={`absolute inset-0 z-10 isolate bg-asphalte flex flex-col items-center justify-center gap-8 px-6 text-center transition-opacity duration-700 ${done ? "pointer-events-none invisible opacity-0 transition-[opacity,visibility]" : ""}`}>
+    <div className={`font-titre absolute inset-0 z-10 isolate bg-asphalte flex flex-col items-center justify-center gap-8 px-6 text-center transition-opacity duration-700 ${done ? "pointer-events-none invisible opacity-0 transition-[opacity,visibility]" : ""}`}>
       <Image src="/img/akwa-rue.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover blur-sm" />
       <div className="absolute inset-0 -z-10 bg-asphalte/85" />
       <Logo className="w-[min(22rem,80vw)]" />
@@ -42,7 +42,7 @@ export default function LoadingScreen({ progress, label, done, error }: {
             <div className="h-full bg-taxi transition-[width] duration-500" style={{ width: `${percent}%` }} />
           </div>
           <p role="status" className="mt-3 flex justify-between text-sm text-white/80"><span>{label}</span><span>{percent} %</span></p>
-          <p className="mt-6 min-h-12 text-sable">{tips[tip]}</p>
+          <p className="mt-6 min-h-12 text-lg font-semibold text-sable">{tips[tip]}</p>
         </div>
       )}
     </div>

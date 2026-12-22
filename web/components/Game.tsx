@@ -10,6 +10,8 @@ import type { Dialogue } from "@/game/interact";
 import type { Hud } from "@/game/mission";
 
 const coarse = "(pointer: coarse)";
+const walkKeys = [["ZQSD", "marcher"], ["Maj", "courir"], ["E", "parler"], ["V", "survoler"]];
+const driveKeys = [["Z", "accélérer"], ["S", "freiner"], ["Q D", "tourner"], ["1 2 3", "répondre"]];
 const watchPointer = (change: () => void) => {
   const media = matchMedia(coarse);
   media.addEventListener("change", change);
@@ -66,20 +68,22 @@ export default function Game() {
   }, []);
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#b9c4cc]">
+    <div className="relative h-full overflow-hidden bg-[#b9c4cc] font-titre">
       <div ref={container} className="absolute inset-0 [&>canvas]:block" />
-      <Link href="/" className="absolute top-3 left-3 z-20 rounded-md bg-asphalte/85 px-3 py-1.5 text-sm hover:bg-asphalte">
+      <Link href="/" className="bouton absolute top-3 left-3 z-20 text-sm">
         Menu
       </Link>
       <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? "C'est parti" : loading.label} done={ready} error={error} />
       {ready && hud && (
-        <div className="absolute top-3 right-3 w-[min(280px,65vw)] rounded-xl bg-asphalte/90 px-4 py-3 text-right">
-          <p className="font-titre text-xl font-bold text-taxi tabular-nums">{hud.money.toLocaleString("fr-FR")} F CFA</p>
-          <p aria-live="polite" className="text-sm">{hud.objective}</p>
-          {hud.info && <p className="text-xs text-white/70 tabular-nums">{hud.info}</p>}
+        <div className="panneau absolute top-3 right-3 w-[min(290px,66vw)] px-4 py-3 text-right">
+          <p className="text-3xl leading-none font-extrabold text-taxi tabular-nums">
+            {hud.money.toLocaleString("fr-FR")} <span className="text-sm font-semibold text-sable">F CFA</span>
+          </p>
+          <p aria-live="polite" className="mt-2 leading-snug font-semibold">{hud.objective}</p>
+          {hud.info && <p className="text-sm text-sable tabular-nums">{hud.info}</p>}
           {goal && (
-            <p className="mt-1 flex items-center justify-end gap-2 text-sm text-sable tabular-nums">
-              <span aria-hidden="true" className="inline-block text-lg leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>
+            <p className="pastille mt-2 tabular-nums">
+              <span aria-hidden="true" className="mr-2 inline-block text-base leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>
               {goal.distance} m
             </p>
           )}
@@ -88,13 +92,13 @@ export default function Game() {
       {riding && (
         <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-asphalte">
           <Taxi className="w-28 motion-safe:animate-[cahot_.35s_ease-in-out_infinite]" />
-          <p className="text-lg">En benskin, accrochez-vous...</p>
+          <p className="text-2xl font-semibold text-sable">En benskin, accrochez-vous...</p>
         </div>
       )}
       {dayEnd && (
         <div role="dialog" aria-label="Bilan de la journée" className="absolute inset-0 z-10 flex items-center justify-center bg-asphalte/80 p-4">
-          <div className="w-[min(360px,100%)] rounded-2xl border-t-4 border-taxi bg-asphalte p-5">
-            <p className="font-titre text-2xl font-bold text-taxi">Fin du jour {dayEnd.day}</p>
+          <div className="panneau w-[min(360px,100%)] p-6">
+            <p className="pastille">Fin du jour {dayEnd.day}</p>
             <dl className="my-3 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
               <dt>{dayEnd.rides} course{dayEnd.rides > 1 ? "s" : ""}</dt><dd className="text-right">{dayEnd.earned.toLocaleString("fr-FR")} F</dd>
               <dt>Essence</dt><dd className="text-right">- {dayEnd.fuel.toLocaleString("fr-FR")} F</dd>
@@ -103,35 +107,37 @@ export default function Game() {
               <dd className="border-t border-white/20 pt-2 text-right font-bold text-taxi">{Math.abs(dayEnd.left).toLocaleString("fr-FR")} F</dd>
             </dl>
             <p className="text-sm text-white/70">{dayEnd.savings < 0 ? "Dette" : "Économies"} : {Math.abs(dayEnd.savings).toLocaleString("fr-FR")} F CFA</p>
-            <button type="button" className="mt-4 w-full rounded-xl bg-taxi px-4 py-3 font-titre font-bold text-asphalte"
+            <button type="button" className="bouton mt-5 w-full text-lg"
               onClick={() => dispatchEvent(new CustomEvent("quete:jour"))}>Journée suivante</button>
           </div>
         </div>
       )}
       {dialogue && (
-        <div aria-live="polite" className={`absolute ${touch ? "bottom-44" : "bottom-16"} left-1/2 z-[6] w-[min(520px,90vw)] -translate-x-1/2 rounded-xl border-l-4 border-taxi bg-asphalte/95 px-4 py-3`}>
-          <p className="font-titre text-lg font-bold text-taxi">{dialogue.speaker}</p>
-          {dialogue.text && <p className="my-1">{dialogue.text}</p>}
+        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-44" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] -translate-x-1/2 px-5 pt-5 pb-4`}>
+          <p className="pastille absolute -top-3 left-4 shadow-md">{dialogue.speaker}</p>
+          {dialogue.text && <p className="text-lg leading-snug font-medium">{dialogue.text}</p>}
           {dialogue.choices && (
-            <div className="my-2 flex flex-col gap-2">
+            <div className="mt-3 mb-2 flex flex-col gap-3">
               {dialogue.choices.map((label, i) => (
-                <button key={label} type="button" className="rounded-lg border border-white/30 px-3 py-2 text-left text-sm hover:bg-white/10"
+                <button key={label} type="button" className="bouton text-left"
                   onClick={() => dispatchEvent(new CustomEvent("quete:choix", { detail: i }))}>
-                  <span className="mr-2 font-bold text-taxi">{i + 1}</span>{label}
+                  <span className="mr-3 inline-block min-w-6 rounded-md bg-asphalte px-1.5 text-center text-sm text-taxi">{i + 1}</span>{label}
                 </button>
               ))}
             </div>
           )}
-          {!touch && dialogue.hint && <p className="text-sm text-white/70">{dialogue.hint}</p>}
+          {!touch && dialogue.hint && <p className="mt-1 text-sm text-sable">{dialogue.hint}</p>}
         </div>
       )}
       {ready && touch ? (
         // le bouton reprend l'indication clavier : « E : parler » devient « Parler »
         <TouchControls drive={drive} talk={!drive && dialogue && !dialogue.choices ? dialogue.hint.replace("E : ", "").replace(/^./, (c) => c.toUpperCase()) : null} />
       ) : (
-        <p className="absolute bottom-6 left-3 rounded-md bg-asphalte/85 px-3 py-1.5 text-xs">
-        {drive ? "Z ou ↑ : accélérer · S ou ↓ : freiner · Q D ou ← → : tourner · Espace : frein · 1 2 3 : répondre" : "ZQSD ou flèches : marcher · Maj : courir · Glisser : caméra · E : parler · V : survoler"}
-      </p>
+        <ul className="panneau absolute bottom-6 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-sm">
+          {(drive ? driveKeys : walkKeys).map(([key, action]) => (
+            <li key={key} className="flex items-center gap-2"><kbd className="touche">{key}</kbd>{action}</li>
+          ))}
+        </ul>
       )}
       <p className="absolute right-2 bottom-1 text-xs text-asphalte">© les contributeurs d&apos;OpenStreetMap (ODbL)</p>
     </div>
