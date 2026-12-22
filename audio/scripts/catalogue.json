@@ -1,6 +1,6 @@
 {
  "flow_id": "NIn9NyOp4mMUtpQT7HtU",
- "status_note": "Dialogues rédigés pour le prototype: expressions à faire valider par un locuteur de Douala avant intégration.",
+ "status_note": "MP3 téléchargés le 22/12/2026. Aucun son écouté ni validé. Bruitages générés avec Loop désactivé : les ambiances peuvent claquer à la reprise.",
  "voices": {
   "steve": {
    "voice_id": "LyP5UoOYPUqzd2tEP5jc",
@@ -35,7 +35,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_taxi_01.mp3",
+   "file": "audio/dialogue/dlg_taxi_01.mp3",
+   "format": "mp3",
+   "duration_s": 3.68
   },
   {
    "id": "dlg_taxi_02",
@@ -48,7 +52,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_taxi_02.mp3",
+   "file": "audio/dialogue/dlg_taxi_02.mp3",
+   "format": "mp3",
+   "duration_s": 3.92
   },
   {
    "id": "dlg_taxi_03",
@@ -61,7 +69,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_taxi_03.mp3",
+   "file": "audio/dialogue/dlg_taxi_03.mp3",
+   "format": "mp3",
+   "duration_s": 4.4
   },
   {
    "id": "dlg_taxi_04",
@@ -74,7 +86,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_taxi_04.mp3",
+   "file": "audio/dialogue/dlg_taxi_04.mp3",
+   "format": "mp3",
+   "duration_s": 2.96
   },
   {
    "id": "dlg_taxi_05",
@@ -87,7 +103,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_taxi_05.mp3",
+   "file": "audio/dialogue/dlg_taxi_05.mp3",
+   "format": "mp3",
+   "duration_s": 4.64
   },
   {
    "id": "dlg_vend_01",
@@ -100,7 +120,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_vend_01.mp3",
+   "file": "audio/dialogue/dlg_vend_01.mp3",
+   "format": "mp3",
+   "duration_s": 3.76
   },
   {
    "id": "dlg_vend_02",
@@ -113,7 +137,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_vend_02.mp3",
+   "file": "audio/dialogue/dlg_vend_02.mp3",
+   "format": "mp3",
+   "duration_s": 4.08
   },
   {
    "id": "dlg_vend_03",
@@ -126,7 +154,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_vend_03.mp3",
+   "file": "audio/dialogue/dlg_vend_03.mp3",
+   "format": "mp3",
+   "duration_s": 4.72
   },
   {
    "id": "dlg_vend_04",
@@ -139,7 +171,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_vend_04.mp3",
+   "file": "audio/dialogue/dlg_vend_04.mp3",
+   "format": "mp3",
+   "duration_s": 4.0
   },
   {
    "id": "dlg_vend_05",
@@ -152,7 +188,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_vend_05.mp3",
+   "file": "audio/dialogue/dlg_vend_05.mp3",
+   "format": "mp3",
+   "duration_s": 3.44
   },
   {
    "id": "dlg_ped_01",
@@ -165,7 +205,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_ped_01.mp3",
+   "file": "audio/dialogue/dlg_ped_01.mp3",
+   "format": "mp3",
+   "duration_s": 2.64
   },
   {
    "id": "dlg_ped_02",
@@ -178,7 +222,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_ped_02.mp3",
+   "file": "audio/dialogue/dlg_ped_02.mp3",
+   "format": "mp3",
+   "duration_s": 3.68
   },
   {
    "id": "dlg_ped_03",
@@ -191,7 +239,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_ped_03.mp3",
+   "file": "audio/dialogue/dlg_ped_03.mp3",
+   "format": "mp3",
+   "duration_s": 2.88
   },
   {
    "id": "dlg_ped_04",
@@ -204,7 +256,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_ped_04.mp3",
+   "file": "audio/dialogue/dlg_ped_04.mp3",
+   "format": "mp3",
+   "duration_s": 4.16
   },
   {
    "id": "dlg_ped_05",
@@ -217,7 +273,11 @@
    "language": "fr-CM",
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "dlg_ped_05.mp3",
+   "file": "audio/dialogue/dlg_ped_05.mp3",
+   "format": "mp3",
+   "duration_s": 2.72
   }
  ],
  "sfx": [
@@ -231,7 +291,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "sfx_traffic_01.mp3",
+   "file": "audio/sfx/sfx_traffic_01.mp3",
+   "format": "mp3",
+   "duration_s": 25.0
   },
   {
    "id": "sfx_traffic_02",
@@ -243,7 +307,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "sfx_traffic_02.mp3",
+   "file": "audio/sfx/sfx_traffic_02.mp3",
+   "format": "mp3",
+   "duration_s": 3.0
   },
   {
    "id": "sfx_traffic_03",
@@ -255,7 +323,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "sfx_traffic_03.mp3",
+   "file": "audio/sfx/sfx_traffic_03.mp3",
+   "format": "mp3",
+   "duration_s": 6.0
   },
   {
    "id": "sfx_traffic_04",
@@ -267,7 +339,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "sfx_traffic_04.mp3",
+   "file": "audio/sfx/sfx_traffic_04.mp3",
+   "format": "mp3",
+   "duration_s": 6.0
   },
   {
    "id": "sfx_traffic_05",
@@ -279,7 +355,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "sfx_traffic_05.mp3",
+   "file": "audio/sfx/sfx_traffic_05.mp3",
+   "format": "mp3",
+   "duration_s": 15.0
   },
   {
    "id": "amb_market_01",
@@ -291,7 +371,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "amb_market_01.mp3",
+   "file": "audio/ambience/amb_market_01.mp3",
+   "format": "mp3",
+   "duration_s": 30.0
   },
   {
    "id": "amb_weather_01",
@@ -303,7 +387,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "amb_weather_01.mp3",
+   "file": "audio/ambience/amb_weather_01.mp3",
+   "format": "mp3",
+   "duration_s": 25.0
   },
   {
    "id": "amb_weather_02",
@@ -315,7 +403,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "amb_weather_02.mp3",
+   "file": "audio/ambience/amb_weather_02.mp3",
+   "format": "mp3",
+   "duration_s": 25.0
   },
   {
    "id": "amb_neigh_01",
@@ -327,7 +419,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "amb_neigh_01.mp3",
+   "file": "audio/ambience/amb_neigh_01.mp3",
+   "format": "mp3",
+   "duration_s": 25.0
   },
   {
    "id": "amb_neigh_02",
@@ -339,7 +435,11 @@
    "language": null,
    "source": "ElevenLabs",
    "license": "Generated on the project ElevenLabs account (plan: creator); subject to ElevenLabs terms",
-   "validation": "non écouté / à valider"
+   "validation": "non écouté / à valider",
+   "name": "amb_neigh_02.mp3",
+   "file": "audio/ambience/amb_neigh_02.mp3",
+   "format": "mp3",
+   "duration_s": 25.0
   }
  ]
 }

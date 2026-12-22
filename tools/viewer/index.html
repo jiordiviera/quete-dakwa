@@ -6,10 +6,17 @@
   body { margin: 0; overflow: hidden; background: #b9c4cc; font: 13px/1.4 system-ui, sans-serif; }
   #hud { position: fixed; top: 8px; left: 8px; background: #292B2Ad9; color: #fff; padding: 8px 10px; border-radius: 6px; white-space: pre; }
   #help { position: fixed; bottom: 24px; left: 8px; background: #292B2Ad9; color: #fff; padding: 6px 10px; border-radius: 6px; }
+  #dialogue { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); width: min(520px, 88vw); box-sizing: border-box; background: #292B2Aee; color: #fff; padding: 12px 16px; border-radius: 10px; border-left: 4px solid #E8B92E; font-size: 15px; }
+  #dialogue[hidden] { display: none; }
+  #dialogue b { color: #E8B92E; }
+  #dialogue p { margin: 4px 0; }
+  #dialogue p:empty { display: none; }
+  #dialogue small { opacity: 0.7; }
   #credit { position: fixed; bottom: 4px; right: 8px; color: #292B2A; }
 </style>
 <div id="hud">Chargement…</div>
-<div id="help">V : marcher / survoler. En marche : ZQSD ou flèches, Maj pour courir, glisser pour tourner la caméra, molette pour la distance</div>
+<div id="help">V : marcher / survoler. En marche : ZQSD ou flèches, Maj pour courir, glisser pour tourner la caméra, molette pour la distance, E pour parler</div>
+<div id="dialogue" hidden><b></b><p></p><small></small></div>
 <div id="credit">Données © les contributeurs d'OpenStreetMap (ODbL)</div>
 <script type="importmap">
 { "imports": {
@@ -25,6 +32,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { optimize } from './optimize.js';
 import { createWalk } from './walk.js';
 import { createCrowd, loadCharacters } from './crowd.js';
+import { createInteractions } from './interact.js';
 
 const hud = document.getElementById('hud');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -57,7 +65,8 @@ const useOpt = new URLSearchParams(location.search).get('opt') !== '0';
 
 loader.load('../../blender/exports/AKWA_PREVIEW.glb', async (gltf) => {
   gltf.scene.updateMatrixWorld(true);
-  const crowd = createCrowd(gltf.scene, await loadCharacters(loader));
+  const characters = await loadCharacters(loader);
+  const crowd = createCrowd(gltf.scene, characters);
   const opt = useOpt ? await optimize(gltf.scene) : null;
   scene.add(opt ? opt.object : gltf.scene);
   opt?.update(camera);
@@ -65,13 +74,16 @@ loader.load('../../blender/exports/AKWA_PREVIEW.glb', async (gltf) => {
   // départ sur le trottoir de la vue « rue » ; ?view=... ouvre directement en survol
   const walk = await createWalk(crowd, camera, controls, renderer.domElement, { x: 80, z: -118.5, yaw: Math.PI * 0.75 });
   if (new URLSearchParams(location.search).has('view')) walk.setActive(false);
-  window.app = { scene, camera, controls, renderer, opt, walk, crowd };
+  const talk = await createInteractions(characters, walk);
+  scene.add(talk.object);
+  window.app = { scene, camera, controls, renderer, opt, walk, crowd, talk };
   window.stats = { state: 'loaded', loadSeconds: +((performance.now() - t0) / 1000).toFixed(1) };
   let frames = 0, since = performance.now();
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     walk.update(dt);
+    talk.update(dt);
     opt?.update(camera);
     renderer.render(scene, camera);
     frames++;

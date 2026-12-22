@@ -1,5 +1,6 @@
 """Checks on generated data. Run: python3 -m unittest discover -s tests"""
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -78,6 +79,18 @@ class Characters(unittest.TestCase):
             gltf = json.loads(data[20:20 + int.from_bytes(data[12:16], 'little')])
             self.assertEqual(len(gltf['skins']), 1, name)
             self.assertEqual(sorted(a['name'] for a in gltf['animations']), sorted(index['clips']), name)
+
+
+class Interactions(unittest.TestCase):
+    def test_spoken_lines_have_text_and_audio_file(self):
+        catalogue = load('audio/scripts/catalogue.json')
+        sounds = {s['id']: s for s in catalogue['dialogue'] + catalogue['sfx']}
+        source = (ROOT / 'tools/viewer/interact.js').read_text()
+        used = re.findall(r"'((?:dlg|sfx)_[a-z]+_\d+)'", source)
+        self.assertGreaterEqual(len(used), 10)
+        for sound_id in used:
+            self.assertIn(sound_id, sounds)
+            self.assertTrue((ROOT / sounds[sound_id]['file']).is_file(), sound_id)
 
 
 if __name__ == '__main__':

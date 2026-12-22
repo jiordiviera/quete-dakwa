@@ -16,3 +16,8 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 - 6 personnages squelettés (`blender/scripts/build_characters.py`, `blender/generators/rig.py`), clips idle/walk/run, poses vérifiées en rendu et dans la page (`tools/viewer/personnages.html`). Robes et pagnes : foulée réduite, jambes parfois visibles en course.
 - Fluidité non mesurée de façon fiable (charge machine 34 au moment des mesures). À refaire machine au calme.
 - Dépôt public : https://github.com/jiordiviera/quete-dakwa (branche master, pas de licence choisie).
+
+## Interaction (22/12)
+- `tools/viewer/interact.js` : 5 personnes à aborder près du départ (touche E), sous-titres, voix, fond sonore de circulation. Rôles et emplacements ARTISTIC.
+- 25 MP3 dans `audio/{dialogue,sfx,ambience}` (catalogue complété). Aucun écouté : faire valider les voix et expressions par une personne de Douala.
+- Reste : réponses du joueur, première mission (benskin), ambiances et klaxons pas encore joués sauf `sfx_traffic_01`.

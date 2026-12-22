@@ -110,5 +110,6 @@ export async function createWalk(crowd, camera, controls, dom, spawn) {
   }
 
   setActive(true);
-  return { player, update, setActive, blocked, get active() { return active; } };
+  const ground = (x, z) => (inside(sidewalks, x, -z) ? SIDEWALK : 0);
+  return { player, update, setActive, blocked, ground, get active() { return active; } };
 }
