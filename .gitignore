@@ -16,3 +16,4 @@ blender/exports/*.glb
 data/processed/
 # raw OSM extract is kept: it is the dated source of the build
 renders/video/
+renders/chroma/

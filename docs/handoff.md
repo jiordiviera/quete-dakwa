@@ -51,3 +51,9 @@ du fichier (durée, versement, essence, vitesse). Testé au navigateur en dépla
 temporaire. Non vérifié : plaisir de conduite au clavier et au doigt, équilibre des prix.
 Pas encore : habitués et leurs histoires, voix, passager visible sur la moto, collisions avec piétons
 et véhicules garés.
+
+## Concours Chroma Awards (clôture 8 janvier 2027, 8 h 45 Paris)
+- Langues : `web/game/lang.ts` (textes en paires `t(fr, en)`, sous-titres des voix).
+- Livrables hors git dans `renders/chroma/` : vidéo, miniature, ZIP, liste des noms réels (`marques.md`).
+- Le ZIP contient un export statique (`output: 'export'`, sans `cacheComponents`, `trailingSlash`), configuration non versionnée.
+- En attente : décision sur les noms de vrais commerces, puis déploiement de la version anglaise.
