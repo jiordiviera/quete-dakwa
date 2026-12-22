@@ -2,12 +2,14 @@
 
 // Commandes au doigt : joystick à gauche, actions à droite. La caméra se tourne en glissant sur l'image.
 import { useRef, useState, type PointerEvent } from "react";
+import { useLang } from "./useLang";
 
 const RADIUS = 44;   // px, course du joystick
 
 const send = (name: string, detail?: unknown) => dispatchEvent(new CustomEvent(name, { detail }));
 
 export default function TouchControls({ talk, drive }: { talk: string | null; drive: boolean }) {
+  const { tr } = useLang();
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const finger = useRef<number | null>(null);
 
@@ -33,7 +35,7 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
   return (
     <>
       <div
-        aria-label={drive ? "Joystick : haut accélérer, bas freiner, côtés tourner" : "Joystick : marcher, pousser à fond pour courir"} role="group"
+        aria-label={drive ? tr("Joystick : haut accélérer, bas freiner, côtés tourner", "Joystick: up to speed up, down to brake, sides to turn") : tr("Joystick : marcher, pousser à fond pour courir", "Joystick: walk, push all the way to run")} role="group"
         className="absolute bottom-8 left-5 z-[5] size-32 touch-none rounded-full border-2 border-white/40 bg-asphalte/50 select-none"
         onPointerDown={(e) => { finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
         onPointerMove={move} onPointerUp={release} onPointerCancel={release}
@@ -49,10 +51,10 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
             onPointerUp={() => send("quete:frein", false)} onPointerCancel={() => send("quete:frein", false)}
             onLostPointerCapture={() => send("quete:frein", false)} onContextMenu={(e) => e.preventDefault()}
           >
-            Freiner
+            {tr("Freiner", "Brake")}
           </button>
         )}
-        {!drive && <button type="button" className={`${button} text-sm`} onClick={() => send("quete:survol")}>Survol</button>}
+        {!drive && <button type="button" className={`${button} text-sm`} onClick={() => send("quete:survol")}>{tr("Survol", "Fly over")}</button>}
         {talk && (
           <button type="button" className={`${button} h-16 min-w-24 text-lg`} onClick={() => send("quete:parler")}>{talk}</button>
         )}

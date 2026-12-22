@@ -4,18 +4,20 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import Taxi from "./Taxi";
+import { useLang } from "./useLang";
 
 const tips = [
-  "Approchez d'un losange jaune et appuyez sur E pour parler.",
-  "Maj pour courir quand le soleil tape moins fort.",
-  "Sur la chaussée, les taxis s'arrêtent. Et ils klaxonnent.",
-  "V : prenez de la hauteur pour voir tout le quartier.",
-  "Votre position est gardée : « Continuer » vous y ramène.",
+  ["Approchez d'un losange jaune et appuyez sur E pour parler.", "Walk up to a yellow diamond and press E to talk."],
+  ["Maj pour courir quand le soleil tape moins fort.", "Hold Shift to run when the sun is kinder."],
+  ["Sur la chaussée, les taxis s'arrêtent. Et ils klaxonnent.", "Step into the road and the taxis stop. And honk."],
+  ["V : prenez de la hauteur pour voir tout le quartier.", "V: rise above the streets and see the whole district."],
+  ["Votre position est gardée : « Continuer » vous y ramène.", "Your position is saved: “Continue” takes you back."],
 ];
 
 export default function LoadingScreen({ progress, label, done, error }: {
   progress: number; label: string; done: boolean; error?: string;
 }) {
+  const { tr } = useLang();
   const [tip, setTip] = useState(0);
   useEffect(() => {
     if (done) return;
@@ -30,7 +32,7 @@ export default function LoadingScreen({ progress, label, done, error }: {
       <div className="absolute inset-0 -z-10 bg-asphalte/85" />
       <Logo className="w-[min(22rem,80vw)]" />
       {error ? (
-        <p role="alert" className="max-w-md rounded-lg bg-terre px-4 py-3">Le quartier n&apos;a pas pu se charger : {error}</p>
+        <p role="alert" className="max-w-md rounded-lg bg-terre px-4 py-3">{tr("Le quartier n’a pas pu se charger : ", "The district could not load: ")}{error}</p>
       ) : (
         <div className="w-[min(26rem,88vw)]">
           <div className="relative h-9">
@@ -42,7 +44,7 @@ export default function LoadingScreen({ progress, label, done, error }: {
             <div className="h-full bg-taxi transition-[width] duration-500" style={{ width: `${percent}%` }} />
           </div>
           <p role="status" className="mt-3 flex justify-between text-sm text-white/80"><span>{label}</span><span>{percent} %</span></p>
-          <p className="mt-6 min-h-12 text-lg font-semibold text-sable">{tips[tip]}</p>
+          <p className="mt-6 min-h-12 text-lg font-semibold text-sable">{tr(tips[tip][0], tips[tip][1])}</p>
         </div>
       )}
     </div>

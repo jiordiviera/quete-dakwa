@@ -5,13 +5,21 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LoadingScreen from "./LoadingScreen";
 import Taxi from "./Taxi";
 import TouchControls from "./TouchControls";
+import { LangSwitch, useLang } from "./useLang";
 import type { DayEnd } from "@/game/benskin";
 import type { Dialogue } from "@/game/interact";
 import type { Hud } from "@/game/mission";
+import { num } from "@/game/lang";
 
 const coarse = "(pointer: coarse)";
-const walkKeys = [["ZQSD", "marcher"], ["Maj", "courir"], ["E", "parler"], ["V", "survoler"]];
-const driveKeys = [["Z", "accélérer"], ["S", "freiner"], ["Q D", "tourner"], ["1 2 3", "répondre"]];
+const walkKeys = {
+  fr: [["ZQSD", "marcher"], ["Maj", "courir"], ["E", "parler"], ["V", "survoler"]],
+  en: [["WASD", "walk"], ["Shift", "run"], ["E", "talk"], ["V", "fly over"]],
+};
+const driveKeys = {
+  fr: [["Z", "accélérer"], ["S", "freiner"], ["Q D", "tourner"], ["1 2 3", "répondre"]],
+  en: [["W", "accelerate"], ["S", "brake"], ["A D", "steer"], ["1 2 3", "answer"]],
+};
 const watchPointer = (change: () => void) => {
   const media = matchMedia(coarse);
   media.addEventListener("change", change);
@@ -19,9 +27,10 @@ const watchPointer = (change: () => void) => {
 };
 
 export default function Game() {
+  const { lang, tr } = useLang();
   const touch = useSyncExternalStore(watchPointer, () => matchMedia(coarse).matches, () => false);
   const container = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState({ progress: 0, label: "Préparation" });
+  const [loading, setLoading] = useState({ progress: 0, label: "" });
   const [error, setError] = useState<string>();
   const [ready, setReady] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
@@ -73,11 +82,12 @@ export default function Game() {
       <Link href="/" className="bouton absolute top-3 left-3 z-20 text-sm">
         Menu
       </Link>
-      <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? "C'est parti" : loading.label} done={ready} error={error} />
+      <LangSwitch className="absolute top-16 left-3 z-20" />
+      <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? tr("C'est parti", "Let’s go") : loading.label || tr("Préparation", "Getting ready")} done={ready} error={error} />
       {ready && hud && (
         <div className="panneau absolute top-3 right-3 w-[min(290px,66vw)] px-4 py-3 text-right">
           <p className="text-3xl leading-none font-extrabold text-taxi tabular-nums">
-            {hud.money.toLocaleString("fr-FR")} <span className="text-sm font-semibold text-sable">F CFA</span>
+            {num(hud.money)} <span className="text-sm font-semibold text-sable">F CFA</span>
           </p>
           <p aria-live="polite" className="mt-2 leading-snug font-semibold">{hud.objective}</p>
           {hud.info && <p className="text-sm text-sable tabular-nums">{hud.info}</p>}
@@ -92,23 +102,23 @@ export default function Game() {
       {riding && (
         <div role="status" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-asphalte">
           <Taxi className="w-28 motion-safe:animate-[cahot_.35s_ease-in-out_infinite]" />
-          <p className="text-2xl font-semibold text-sable">En benskin, accrochez-vous...</p>
+          <p className="text-2xl font-semibold text-sable">{tr("En benskin, accrochez-vous...", "On the bike taxi, hold tight...")}</p>
         </div>
       )}
       {dayEnd && (
-        <div role="dialog" aria-label="Bilan de la journée" className="absolute inset-0 z-10 flex items-center justify-center bg-asphalte/80 p-4">
+        <div role="dialog" aria-label={tr("Bilan de la journée", "End of day")} className="absolute inset-0 z-10 flex items-center justify-center bg-asphalte/80 p-4">
           <div className="panneau w-[min(360px,100%)] p-6">
-            <p className="pastille">Fin du jour {dayEnd.day}</p>
+            <p className="pastille">{tr("Fin du jour", "End of day")} {dayEnd.day}</p>
             <dl className="my-3 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
-              <dt>{dayEnd.rides} course{dayEnd.rides > 1 ? "s" : ""}</dt><dd className="text-right">{dayEnd.earned.toLocaleString("fr-FR")} F</dd>
-              <dt>Essence</dt><dd className="text-right">- {dayEnd.fuel.toLocaleString("fr-FR")} F</dd>
-              <dt>Versement</dt><dd className="text-right">- {dayEnd.owed.toLocaleString("fr-FR")} F</dd>
-              <dt className="border-t border-white/20 pt-2 font-bold">{dayEnd.left < 0 ? "Il vous manque" : "Pour vous"}</dt>
-              <dd className="border-t border-white/20 pt-2 text-right font-bold text-taxi">{Math.abs(dayEnd.left).toLocaleString("fr-FR")} F</dd>
+              <dt>{dayEnd.rides} {tr("course", "ride")}{dayEnd.rides > 1 ? "s" : ""}</dt><dd className="text-right">{num(dayEnd.earned)} F</dd>
+              <dt>{tr("Essence", "Fuel")}</dt><dd className="text-right">- {num(dayEnd.fuel)} F</dd>
+              <dt>{tr("Versement", "Owner’s due")}</dt><dd className="text-right">- {num(dayEnd.owed)} F</dd>
+              <dt className="border-t border-white/20 pt-2 font-bold">{dayEnd.left < 0 ? tr("Il vous manque", "You are short") : tr("Pour vous", "Yours to keep")}</dt>
+              <dd className="border-t border-white/20 pt-2 text-right font-bold text-taxi">{num(Math.abs(dayEnd.left))} F</dd>
             </dl>
-            <p className="text-sm text-white/70">{dayEnd.savings < 0 ? "Dette" : "Économies"} : {Math.abs(dayEnd.savings).toLocaleString("fr-FR")} F CFA</p>
+            <p className="text-sm text-white/70">{dayEnd.savings < 0 ? tr("Dette : ", "Debt: ") : tr("Économies : ", "Savings: ")}{num(Math.abs(dayEnd.savings))} F CFA</p>
             <button type="button" className="bouton mt-5 w-full text-lg"
-              onClick={() => dispatchEvent(new CustomEvent("quete:jour"))}>Journée suivante</button>
+              onClick={() => dispatchEvent(new CustomEvent("quete:jour"))}>{tr("Journée suivante", "Next day")}</button>
           </div>
         </div>
       )}
@@ -131,15 +141,15 @@ export default function Game() {
       )}
       {ready && touch ? (
         // le bouton reprend l'indication clavier : « E : parler » devient « Parler »
-        <TouchControls drive={drive} talk={!drive && dialogue && !dialogue.choices ? dialogue.hint.replace("E : ", "").replace(/^./, (c) => c.toUpperCase()) : null} />
+        <TouchControls drive={drive} talk={!drive && dialogue && !dialogue.choices ? dialogue.hint.replace(/^E ?: /, "").replace(/^./, (c) => c.toUpperCase()) : null} />
       ) : (
         <ul className="panneau absolute bottom-6 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-sm">
-          {(drive ? driveKeys : walkKeys).map(([key, action]) => (
+          {(drive ? driveKeys : walkKeys)[lang].map(([key, action]) => (
             <li key={key} className="flex items-center gap-2"><kbd className="touche">{key}</kbd>{action}</li>
           ))}
         </ul>
       )}
-      <p className="absolute right-2 bottom-1 text-xs text-asphalte">© les contributeurs d&apos;OpenStreetMap (ODbL)</p>
+      <p className="absolute right-2 bottom-1 text-xs text-asphalte">{tr("© les contributeurs d’OpenStreetMap (ODbL)", "© OpenStreetMap contributors (ODbL)")}</p>
     </div>
   );
 }

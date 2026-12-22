@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createCrowd, loadCharacters } from './crowd';
 import { createInteractions, type Dialogue } from './interact';
+import { t, watchLang } from './lang';
 import { pairSilhouettes } from './lod';
 import { createMission, type Hud } from './mission';
 import { optimize } from './optimize';
@@ -59,12 +60,12 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   async function start() {
     const [gltf, characters, silhouettes] = await Promise.all([
       // le quartier est le gros fichier : il fait avancer la barre jusqu'à 80 %
-      loader.loadAsync('/assets/quartier.glb', (e) => events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), 'Téléchargement du quartier')),
+      loader.loadAsync('/assets/quartier.glb', (e) => events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), t('Téléchargement du quartier', 'Downloading the district'))),
       loadCharacters(loader),
       loader.loadAsync('/assets/quartier_lod.glb'),
     ]);
     if (signal.aborted) return;
-    events.onProgress(0.84, 'Installation des habitants');
+    events.onProgress(0.84, t('Installation des habitants', 'Moving in the residents'));
     await new Promise((resolve) => setTimeout(resolve, 60));   // laisse la barre s'afficher avant le calcul
     if (signal.aborted) return;
     gltf.scene.updateMatrixWorld(true);
@@ -90,7 +91,10 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       const spot = around.find((p) => walk.ground(p.x, p.z)) ?? around[0];
       if (spot) walk.place(spot.x, spot.z, client);
     };
-    if (talk) mission.hud();
+    if (talk) {
+      mission.hud();
+      signal.addEventListener('abort', watchLang(mission.hud));
+    }
     let shownGoal = '';
     const look = new THREE.Vector3();
     const point = () => {   // distance et direction du but, par rapport à la caméra
@@ -105,7 +109,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       const key = JSON.stringify(goal);
       if (key !== shownGoal) { shownGoal = key; events.onGoal(goal); }
     };
-    events.onProgress(0.94, 'Mise en route de la circulation');
+    events.onProgress(0.94, t('Mise en route de la circulation', 'Starting the traffic'));
     const district = await (await fetch('/assets/akwa_local.json', { signal })).json();
     const horn = new Audio('/assets/audio/sfx/sfx_traffic_02.mp3');
     horn.volume = 0.5;

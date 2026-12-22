@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Blocked } from './crowd';
+import { SUBTITLES, getLang, role, t, watchLang } from './lang';
 import { CLIENT, RIDER, type createMission, type Line } from './mission';
 import type { createWalk } from './walk';
 
@@ -90,11 +91,11 @@ export async function createInteractions(
   ambience.volume = 0.25;
   let talking: Person | null = null, near: Person | null = null, time = 0, shown = '';
 
-  function show(person: Person | null, line = '', hint = 'E : parler', choices?: string[]) {
+  function show(person: Person | null, line = '', hint = t('E : parler', 'E: talk'), choices?: string[]) {
     const key = person ? `${person.role}|${line}` : '';
     if (key === shown) return;   // l'interface React ne se met à jour qu'au changement
     shown = key;
-    onDialogue(person && { speaker: person.role, text: line, hint, choices });
+    onDialogue(person && { speaker: role(person.role), text: line, hint, choices });
   }
 
   function close() {
@@ -113,7 +114,7 @@ export async function createInteractions(
       voice.src = ROOT + sound.file.replace('audio/', '');
       voice.play().catch(() => {});
     }
-    show(person, line.text, line.choices ? 'Choisissez (1, 2 ou clic)' : 'E : au revoir', line.choices?.map((c) => c.label));
+    show(person, line.text, line.choices ? t('Choisissez (1, 2 ou clic)', 'Choose (1, 2 or click)') : t('E : au revoir', 'E: goodbye'), line.choices?.map((c) => c.label));
   }
 
   function choose(index: number) {
@@ -138,7 +139,8 @@ export async function createInteractions(
     const sound = sounds.get(person.lines[person.next++])!;
     voice.src = ROOT + sound.file.replace('audio/', '');
     voice.play().catch(() => {});   // le texte reste lisible si le son est refusé
-    show(person, sound.text, person.next < person.lines.length ? 'E : continuer' : 'E : au revoir');
+    show(person, getLang() === 'en' ? SUBTITLES[sound.id] ?? sound.text : sound.text,
+      person.next < person.lines.length ? t('E : continuer', 'E: continue') : t('E : au revoir', 'E: goodbye'));
   }
 
   // les navigateurs n'autorisent le son qu'après un geste
@@ -153,6 +155,8 @@ export async function createInteractions(
   }, { signal });
   addEventListener('quete:parler', talk, { signal });
   addEventListener('quete:choix', (e) => choose((e as CustomEvent<number>).detail), { signal });
+  // changement de langue : on referme, la conversation se relit dans la bonne langue
+  signal.addEventListener('abort', watchLang(() => { close(); shown = '?'; }));
   signal.addEventListener('abort', () => { voice.pause(); ambience.pause(); });
 
   function update(dt: number) {

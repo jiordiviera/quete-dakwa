@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Dialogue } from './interact';
+import { num, t } from './lang';
 import type { Hud } from './mission';
 import type { createTraffic } from './traffic';
 import type { createWalk } from './walk';
@@ -30,7 +31,7 @@ const MAX = 11, BACK = 1.5, ACCEL = 4.5, BRAKE = 10;   // m/s et m/s²
 const REACH = 4, STOPPED = 1.2;
 const START = { x: 80, z: -118.5 };
 
-const francs = (n: number) => `${n.toLocaleString('fr-FR')} F`;
+const francs = (n: number) => `${num(n)} F`;
 const round = (n: number) => Math.round(n / 50) * 50;
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -55,7 +56,7 @@ function roadside(district: District, walk: Awaited<ReturnType<typeof createWalk
           const off = side * (road.width / 2 + 0.5);
           const x = ax + (bx - ax) * d / length - (by - ay) / length * off;
           const z = -(ay + (by - ay) * d / length + (bx - ax) / length * off);
-          if (Math.hypot(x, z) < 190 && !walk.blocked(x, z)) spots.push({ position: new THREE.Vector3(x, walk.ground(x, z), z), name: road.name ?? 'un carrefour' });
+          if (Math.hypot(x, z) < 190 && !walk.blocked(x, z)) spots.push({ position: new THREE.Vector3(x, walk.ground(x, z), z), name: road.name ?? '' });
         }
       }
     }
@@ -149,26 +150,27 @@ export function createShift(
       ride = { to, price, comfort: 100, left: Math.round(distance / 4.5) + 12 };
       clients.slice().forEach(remove);
       talk = null;
-      say('Client', `On y va pour ${francs(price)}. Doucement dans les trous !`);
+      say(t('Client', 'Passenger'), t(`On y va pour ${francs(price)}. Doucement dans les trous !`, `Deal, ${francs(price)}. Go easy on the potholes!`));
     };
-    const leave = (text: string) => () => { talk = null; remove(client); spawn(); say('Client', text); };
+    const leave = (text: string) => () => { talk = null; remove(client); spawn(); say(t('Client', 'Passenger'), text); };
     const ask = (price: number) => () => {
       if (price <= most) take(price)();
-      else if (price > most + 100) leave('Tu veux me ruiner ? Je prends un autre.')();
-      else open(`C'est trop. ${francs(most)}, pas plus.`, [
-        { label: `D'accord, ${francs(most)}`, go: take(most) },
-        { label: 'Non, je passe', go: leave('Bonne journée alors.') },
+      else if (price > most + 100) leave(t('Tu veux me ruiner ? Je prends un autre.', 'Are you trying to ruin me? I will take another one.'))();
+      else open(t(`C'est trop. ${francs(most)}, pas plus.`, `Too much. ${francs(most)}, no more.`), [
+        { label: t(`D'accord, ${francs(most)}`, `OK, ${francs(most)}`), go: take(most) },
+        { label: t('Non, je passe', 'No, I will pass'), go: leave(t('Bonne journée alors.', 'Have a good day then.')) },
       ]);
     };
     function open(text: string, choices: { label: string; go: () => void }[]) {
       talk = { client, choices };
       noteLeft = 0;
-      events.onDialogue({ speaker: 'Client', text, hint: 'Choisissez (1, 2, 3 ou clic)', choices: choices.map((c) => c.label) });
+      events.onDialogue({ speaker: t('Client', 'Passenger'), text, hint: t('Choisissez (1, 2, 3 ou clic)', 'Choose (1, 2, 3 or click)'), choices: choices.map((c) => c.label) });
     }
-    open(`${to.name}, environ ${Math.round(distance / 10) * 10} m. Je te donne ${francs(first)}.`, [
-      { label: `Ça marche : ${francs(first)}`, go: take(first) },
-      { label: `Plutôt ${francs(first + 100)}`, go: ask(first + 100) },
-      { label: `Plutôt ${francs(first + 200)}`, go: ask(first + 200) },
+    const where = to.name || t('un carrefour', 'a junction'), metres = Math.round(distance / 10) * 10;
+    open(t(`${where}, environ ${metres} m. Je te donne ${francs(first)}.`, `${where}, about ${metres} m. I will give you ${francs(first)}.`), [
+      { label: t(`Ça marche : ${francs(first)}`, `Deal: ${francs(first)}`), go: take(first) },
+      { label: t(`Plutôt ${francs(first + 100)}`, `How about ${francs(first + 100)}`), go: ask(first + 100) },
+      { label: t(`Plutôt ${francs(first + 200)}`, `How about ${francs(first + 200)}`), go: ask(first + 200) },
     ]);
   }
 
@@ -179,8 +181,8 @@ export function createShift(
     earned += price + tip - cut;
     rides++;
     ride = null;
-    say('Client', cut ? `Tu as failli me tuer ! Je retire ${francs(cut)}.`
-      : tip ? `Rapide et propre. Tiens, ${francs(tip)} en plus.` : `Merci. Voilà tes ${francs(price)}.`);
+    say(t('Client', 'Passenger'), cut ? t(`Tu as failli me tuer ! Je retire ${francs(cut)}.`, `You nearly killed me! I am keeping ${francs(cut)}.`)
+      : tip ? t(`Rapide et propre. Tiens, ${francs(tip)} en plus.`, `Fast and smooth. Here, ${francs(tip)} extra.`) : t(`Merci. Voilà tes ${francs(price)}.`, `Thanks. Here is your ${francs(price)}.`));
     spawn();
   }
 
@@ -211,7 +213,7 @@ export function createShift(
     heading = Math.atan2(bike.position.x - look.x, bike.position.z - look.z);
     bike.rotation.y = heading;
     events.onDayEnd(null);
-    say('Jour ' + save.day, `Ce soir, versez ${francs(OWED)} au propriétaire. Arrêtez-vous près d'un client pour le prendre.`, 7);
+    say(t('Jour ', 'Day ') + save.day, t(`Ce soir, versez ${francs(OWED)} au propriétaire. Arrêtez-vous près d'un client pour le prendre.`, `Tonight you owe the bike's owner ${francs(OWED)}. Stop near a passenger to pick them up.`), 7);
     placeCamera(1);
   }
 
@@ -234,7 +236,7 @@ export function createShift(
   function hit(damage: number, text: string) {
     if (crashed > 0) return;
     crashed = 1.5;
-    if (ride) { ride.comfort = Math.max(0, ride.comfort - damage); say('Client', text, 2.5); }
+    if (ride) { ride.comfort = Math.max(0, ride.comfort - damage); say(t('Client', 'Passenger'), text, 2.5); }
   }
 
   const down = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
@@ -257,7 +259,7 @@ export function createShift(
     const p = bike.position, before = p.clone();
     if (!walk.blocked(p.x + step.x, p.z + step.z)) { p.x += step.x; p.z += step.z; }
     else {
-      if (Math.abs(speed) > 4) hit(20, 'Aïe ! Le mur !');
+      if (Math.abs(speed) > 4) hit(20, t('Aïe ! Le mur !', 'Ouch! The wall!'));
       speed *= Math.max(0, 1 - 4 * dt);
       if (!walk.blocked(p.x + step.x, p.z)) p.x += step.x;
       else if (!walk.blocked(p.x, p.z + step.z)) p.z += step.z;
@@ -272,7 +274,7 @@ export function createShift(
         Math.abs((x - o.x) * axis.x + (z - o.z) * axis.z) / long, Math.abs((x - o.x) * -axis.z + (z - o.z) * axis.x) / wide);
       // on ne bloque que ce qui rapproche : on peut toujours se dégager
       if (depth(p.x, p.z) < 1 && depth(p.x, p.z) < depth(before.x, before.z)) {
-        if (Math.abs(speed) > 2) hit(25, 'Attention ! Tu veux nous tuer ?');
+        if (Math.abs(speed) > 2) hit(25, t('Attention ! Tu veux nous tuer ?', 'Watch out! Are you trying to kill us?'));
         p.x = before.x; p.z = before.z;
         speed = -Math.sign(speed) * 0.8;
         break;
@@ -285,11 +287,14 @@ export function createShift(
 
   function hud() {
     const hour = Math.min(18, 6 + time / DAY * 12);
-    const clock = `${Math.floor(hour)} h ${String(Math.floor(hour % 1 * 6) * 10).padStart(2, '0')}`;
-    const objective = ride ? `Déposez le client : ${ride.to.name}` : 'Arrêtez-vous près d’un client';
+    const minutes = String(Math.floor(hour % 1 * 6) * 10).padStart(2, '0');
+    const clock = t(`${Math.floor(hour)} h ${minutes}`, `${Math.floor(hour)}:${minutes}`);
+    const dest = ride ? ride.to.name || t('un carrefour', 'a junction') : '';
+    const objective = ride ? t(`Déposez le client : ${dest}`, `Drop off your passenger: ${dest}`) : t('Arrêtez-vous près d’un client', 'Stop near a passenger');
     const info = ride
-      ? `Confort ${Math.round(ride.comfort)} % · ${ride.left > 0 ? `${Math.ceil(ride.left)} s pour le pourboire` : 'en retard'}`
-      : `${clock} · versement du soir : ${francs(OWED)}`;
+      ? t(`Confort ${Math.round(ride.comfort)} % · ${ride.left > 0 ? `${Math.ceil(ride.left)} s pour le pourboire` : 'en retard'}`,
+        `Comfort ${Math.round(ride.comfort)}% · ${ride.left > 0 ? `${Math.ceil(ride.left)} s left for a tip` : 'late'}`)
+      : t(`${clock} · versement du soir : ${francs(OWED)}`, `${clock} · due tonight: ${francs(OWED)}`);
     const next = { money: earned, objective, info };
     const key = JSON.stringify(next);
     if (key !== shownHud) { shownHud = key; events.onHud(next); }
