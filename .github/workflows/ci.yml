@@ -15,9 +15,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ github.ref == 'refs/heads/master' && github.event_name == 'push' && secrets.CLOUDFLARE_API_TOKEN || '' }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ github.ref == 'refs/heads/master' && github.event_name == 'push' && secrets.CLOUDFLARE_ACCOUNT_ID || '' }}
     steps:
       - uses: actions/checkout@v5
       - run: python3 -m unittest discover -s tests
@@ -33,7 +30,16 @@ jobs:
         working-directory: web
       - run: pnpm lint && pnpm typecheck && pnpm build:static
         working-directory: web
+      # seule cette étape voit les secrets, et seulement quand master change
       - name: Déployer sur Cloudflare
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx --yes cf@1.0.0-rc.6 deploy ./out
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Déploiement ignoré : secret CLOUDFLARE_API_TOKEN absent."
+          else
+            npx --yes cf@1.0.0-rc.6 deploy ./out
+          fi
