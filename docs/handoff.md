@@ -15,7 +15,7 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 ## Squelettes et dépôt (22/12, fin de matinée)
 - 6 personnages squelettés (`blender/scripts/build_characters.py`, `blender/generators/rig.py`), clips idle/walk/run, poses vérifiées en rendu et dans la page (`tools/viewer/personnages.html`). Robes et pagnes : foulée réduite, jambes parfois visibles en course.
 - Fluidité non mesurée de façon fiable (charge machine 34 au moment des mesures). À refaire machine au calme.
-- Dépôt public : https://github.com/jiordiviera/quete-dakwa (branche master, pas de licence choisie).
+- Dépôt public : https://github.com/jiordiviera/quete-dakwa (branche main, pas de licence choisie).
 
 ## Interaction (22/12)
 - `tools/viewer/interact.js` : 5 personnes à aborder près du départ (touche E), sous-titres, voix, fond sonore de circulation. Rôles et emplacements ARTISTIC.
@@ -51,6 +51,9 @@ l'enregistrement A `akwa` vers l'IP du VPS (sans proxy). Non vérifié : vrai t�
 essence, versement du soir, bilan et jour suivant (localStorage `quete-dakwa:benskin`). Réglages en tête
 du fichier (durée, versement, essence, vitesse). Testé au navigateur en déplaçant la moto par un repère
 temporaire. Non vérifié : plaisir de conduite au clavier et au doigt, équilibre des prix.
+Nids-de-poule (23/12, `web/game/potholes.ts`) : positions à graine fixe, secousse et perte de confort
+au-dessus de 3,5 m/s. Testés en déplaçant la moto ; non déployés.
+Suite demandée : police et sens uniques comme au Cameroun (tickets 2 et 13).
 Pas encore : habitués et leurs histoires, voix, passager visible sur la moto, collisions avec piétons
 et véhicules garés.
 
@@ -64,4 +67,7 @@ et véhicules garés.
 ## Déploiement Cloudflare
 - `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
 - La même commande met à jour akwa.jiordiviera.me (`domains` dans `web/cloudflare.config.ts`) et l'adresse workers.dev (`workersDev: true`).
+- Automatique : `.github/workflows/ci.yml` vérifie chaque pull request et déploie quand `main` change, si les
+  secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` existent.
+- Travail en pull request (voir `CONTRIBUTING.md`), pas de commit direct sur `main`.
 - Plus tard : le dynamique dans un Worker d'API séparé ; le suivi des joueurs reste à choisir.

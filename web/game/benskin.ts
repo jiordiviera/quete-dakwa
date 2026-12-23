@@ -6,6 +6,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Dialogue } from './interact';
 import { num, t } from './lang';
 import type { Hud } from './mission';
+import { createPotholes, type Pothole } from './potholes';
 import type { createTraffic } from './traffic';
 import type { createWalk } from './walk';
 
@@ -29,6 +30,7 @@ const OWED = 2000;        // F CFA versés chaque soir au propriétaire de la mo
 const FUEL = 0.25;        // F CFA d'essence par mètre
 const MAX = 11, BACK = 1.5, ACCEL = 4.5, BRAKE = 10;   // m/s et m/s²
 const REACH = 4, STOPPED = 1.2;
+const SLOW = 3.5;        // m/s : en dessous, un nid-de-poule passe sans secousse
 const START = { x: 80, z: -118.5 };
 
 const francs = (n: number) => `${num(n)} F`;
@@ -89,6 +91,9 @@ export function createShift(
     return body;
   });
   object.add(bike);
+  const potholes = createPotholes(district.roads, walk, START);
+  object.add(potholes.object);
+  let inHole: Pothole | undefined, jolt = 0;
 
   const marker = new THREE.OctahedronGeometry(0.22);
   const yellow = new THREE.MeshBasicMaterial({ color: '#E8B92E' });
@@ -201,7 +206,7 @@ export function createShift(
   }
 
   function reset() {
-    speed = time = earned = fuel = rides = 0;
+    speed = time = earned = fuel = rides = jolt = 0;
     over = false;
     ride = talk = null;
     shownHud = shownGoal = '';
@@ -231,12 +236,28 @@ export function createShift(
     camera.position.lerp(eye, smooth);
     target.copy(head).addScaledVector(back, -3);
     camera.lookAt(target);
+    camera.position.y += Math.sin(jolt * 40) * jolt * 0.12;
   }
 
   function hit(damage: number, text: string) {
     if (crashed > 0) return;
     crashed = 1.5;
     if (ride) { ride.comfort = Math.max(0, ride.comfort - damage); say(t('Client', 'Passenger'), text, 2.5); }
+  }
+
+  /** Secousse d'un nid-de-poule : plus on arrive vite, plus le client souffre et plus la moto ralentit. */
+  function bump(radius: number) {
+    const force = Math.abs(speed) / MAX;
+    jolt = 0.25 + 0.75 * force * radius;
+    if (ride) {
+      ride.comfort = Math.max(0, ride.comfort - Math.round(4 + 14 * force * radius));
+      say(t('Client', 'Passenger'), pick([
+        t('Aïe, mon dos ! Regarde les trous !', 'Ouch, my back! Watch the potholes!'),
+        t('Doucement ! Ma colonne !', 'Easy! My spine!'),
+        t('Tu comptes les trous ou tu les vises ?', 'Are you counting the potholes or aiming for them?'),
+      ]), 2.5);
+    }
+    speed *= 1 - 0.3 * force;
   }
 
   const down = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
@@ -281,6 +302,9 @@ export function createShift(
       }
     }
     fuel += Math.hypot(p.x - before.x, p.z - before.z) * FUEL;
+    const hole = potholes.at(p.x, p.z);
+    if (hole && hole !== inHole && Math.abs(speed) > SLOW) bump(hole.radius);
+    inHole = hole;
     p.y = walk.ground(p.x, p.z);
     if (ride && p.y > 0 && Math.abs(speed) > 4) ride.comfort = Math.max(0, ride.comfort - 4 * dt);
   }
@@ -326,6 +350,8 @@ export function createShift(
     crashed -= dt;
     if (noteLeft > 0 && (noteLeft -= dt) <= 0 && note && !talk) events.onDialogue(null);
     drive(dt);
+    jolt = Math.max(0, jolt - 2.5 * dt);
+    solo.position.y = duo.position.y = Math.abs(Math.sin(jolt * 30)) * jolt * 0.18;
     if (ride) {
       ride.left -= dt;
       if (ride.to.position.distanceTo(bike.position) < REACH + 1 && Math.abs(speed) < STOPPED) arrive();
