@@ -22,7 +22,7 @@ Pour une idée nouvelle ou un gros changement, ouvrez d'abord un ticket.
 ## Proposer un changement
 Tout passe par une pull request, y compris pour le mainteneur.
 
-1. Créez une branche depuis `master` (dans votre fork si vous n'avez pas accès au dépôt).
+1. Créez une branche depuis `main` (dans votre fork si vous n'avez pas accès au dépôt).
 2. Faites un changement à la fois.
 3. Vérifiez :
    ```bash
