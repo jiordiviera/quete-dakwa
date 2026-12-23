@@ -67,4 +67,6 @@ et véhicules garés.
 ## Déploiement Cloudflare
 - `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
 - La même commande met à jour akwa.jiordiviera.me (`domains` dans `web/cloudflare.config.ts`) et l'adresse workers.dev (`workersDev: true`).
+- Automatique : `git push` de master déploie d'abord (`.githooks/pre-push`, depuis cette machine ; réglage
+  `git config core.hooksPath .githooks`). Sans déployer : `git push --no-verify`.
 - Plus tard : le dynamique dans un Worker d'API séparé ; le suivi des joueurs reste à choisir.

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Déploie sur Cloudflare avant chaque envoi de master vers GitHub.
+# Depuis cette machine : les modèles 3D ne sont pas tous dans git.
+# Activer : git config core.hooksPath .githooks && git config quete.cfaccount <id du compte>
+# Envoyer sans déployer : git push --no-verify
+set -euo pipefail
+
+sha=""
+while read -r _ local_sha remote_ref _; do
+  [ "$remote_ref" = refs/heads/master ] && sha=$local_sha
+done
+# rien pour master, ou suppression de branche
+[ -n "$sha" ] && [[ ! $sha =~ ^0+$ ]] || exit 0
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+# on ne met en ligne que ce qui est envoyé
+if [ "$sha" != "$(git rev-parse HEAD)" ] || [ -n "$(git status --porcelain -- web game config)" ]; then
+  echo "Déploiement impossible : placez-vous sur le commit envoyé, sans modification en attente." >&2
+  exit 1
+fi
+
+account=$(git config --get quete.cfaccount || true)
+[ -n "$account" ] && export CLOUDFLARE_ACCOUNT_ID=$account
+cd web
+NODE_NO_WARNINGS=1 pnpm run deploy:cf </dev/null >&2
