@@ -34,6 +34,12 @@ Tout passe par une pull request, y compris pour le mainteneur.
 4. Essayez dans le navigateur, puis ouvrez la pull request en disant ce qui change, ce que vous avez testé
    et ce que vous n'avez pas testé. Ajoutez une capture si cela se voit.
 
+## Messages de commit
+Format [Conventional Commits](https://www.conventionalcommits.org/fr/), description en français :
+`type(portée): description`, par exemple `feat(benskin): ajoute les nids-de-poule`.
+Types : `feat`, `fix`, `docs`, `ci`, `build`, `refactor`, `perf`, `test`, `chore`.
+Le titre de la pull request suit le même format.
+
 ## Règles du projet
 - Provenance : chaque donnée est VERIFIED (OpenStreetMap), ESTIMATED ou ARTISTIC. N'inventez pas de hauteur
   « officielle ».
