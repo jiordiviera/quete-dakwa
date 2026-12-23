@@ -12,8 +12,12 @@ renders/diagnostics/
 logs/
 *.tmp
 # large reproducible artefacts (rebuild with the build script)
+# except the three the web app needs, versioned so it builds without Blender
 blender/exports/*.glb
-data/processed/
+!blender/exports/AKWA_PREVIEW.glb
+!blender/exports/AKWA_LOD.glb
+data/processed/*
+!data/processed/akwa_local.json
 # raw OSM extract is kept: it is the dated source of the build
 renders/video/
 renders/chroma/

@@ -10,11 +10,14 @@ blender -b --python-exit-code 1 --python blender/scripts/build_akwa.py
 ```
 ## Livrables
 - `blender/scenes/AKWA_BLOCKOUT.blend`
-- `blender/exports/AKWA_PREVIEW.glb` (Draco ; non versionné)
+- `blender/exports/AKWA_PREVIEW.glb` (Draco) et `AKWA_LOD.glb`, versionnés avec `data/processed/akwa_local.json`
 - `renders/previews/` : OVERVIEW, STREET, INTERSECTION, AXIS, AERIAL
 - `data/geojson/`, `game/assets/akwa_navdata.json`, `docs/`, `audio/scripts/catalogue.json`
 
 Données cartographiques © les contributeurs d'OpenStreetMap (ODbL).
+
+## Contribuer
+Voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Application
 Le jeu (Next.js) est dans `web/` : voir `web/README.md`.
