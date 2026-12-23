@@ -39,10 +39,12 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 - Identité (`web/components/Logo.tsx`, `app/icon.svg`) : logo original (AKWA en tracés, QUÊTE D' en Baloo 2). Polices Nunito et Baloo 2 via `next/font`. Accueil animé (rendu `public/img/akwa-rue.jpg`, copie de AKWA_STREET) et écran de chargement avec progression (`LoadingScreen.tsx`). Commandes tactiles (`TouchControls.tsx`) : joystick, bouton parler et survol ; non essayées sur un vrai téléphone.
 - Première mission (`web/game/mission.ts`) : commande de la vendeuse de plantain, à livrer au client (≈ 80 m) à pied ou en benskin (300 F, ou 250 en négociant ; écran de trajet puis arrivée directe), 1 500 F à la remise. Argent et étape dans `localStorage` (`quete-dakwa:mission`), remis à zéro par « Nouvelle partie ». Répliques de mission : voix `dlg_mis_01` à `12` (Aissatou, Ali, Steve), validées à l'écoute.
 
-## Déploiement (22/12/2026)
-En ligne : https://akwa.jiordiviera.me (VPS, PM2 `quete-dakwa` sur 127.0.0.1:18710, Caddy devant,
-DNS A chez Cloudflare sans proxy). Mettre à jour : `deploy/deploy.sh` depuis la machine qui a les
-modèles 3D (le script les copie puis construit sur le serveur). Non vérifié : vrai téléphone.
+## Déploiement (23/12/2026)
+En ligne : https://akwa.jiordiviera.me, servi par Cloudflare (Worker `quete-dakwa`, voir plus bas).
+L'ancien hébergement VPS (PM2 `quete-dakwa`, `deploy/deploy.sh`) tourne encore mais ne reçoit plus le
+domaine ; `src/` y a été partiellement mis à jour le 23/12 sans reconstruction. Retour arrière :
+retirer `domains` de `web/cloudflare.config.ts`, détacher le domaine du Worker, recréer
+l'enregistrement A `akwa` vers l'IP du VPS (sans proxy). Non vérifié : vrai téléphone.
 
 ## Journée de benskineur (22/12/2026)
 `/jouer?mode=benskin` (`web/game/benskin.ts`) : conduite, 3 clients, négociation, confort et pourboire,
@@ -59,7 +61,7 @@ et véhicules garés.
 - Noms de commerces et de bâtiments inventés (ARTISTIC, `config/noms_inventes.json`, appliqué par `tools/process_osm.py`), demandé pour le concours. Cela fait exception à la règle « ne pas inventer de nom » : ils ne sont jamais présentés comme réels.
 - En attente : accord pour déployer (anglais et noms inventés).
 
-## Déploiement Cloudflare (version d'essai en ligne)
+## Déploiement Cloudflare
 - `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
-- Le domaine akwa.jiordiviera.me reste sur le VPS (PM2) tant qu'il n'est pas basculé.
+- La même commande met à jour akwa.jiordiviera.me (`domains` dans `web/cloudflare.config.ts`) et l'adresse workers.dev (`workersDev: true`).
 - Plus tard : le dynamique dans un Worker d'API séparé ; le suivi des joueurs reste à choisir.

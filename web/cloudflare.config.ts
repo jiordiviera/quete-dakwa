@@ -4,5 +4,7 @@ export default {
   worker: {
     name: "quete-dakwa",
     compatibilityDate: "2026-12-01",
+    domains: ["akwa.jiordiviera.me"],
+    workersDev: true,
   },
 };
