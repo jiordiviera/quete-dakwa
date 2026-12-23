@@ -68,6 +68,6 @@ et véhicules garés.
 - `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
 - La même commande met à jour akwa.jiordiviera.me (`domains` dans `web/cloudflare.config.ts`) et l'adresse workers.dev (`workersDev: true`).
 - Automatique : `.github/workflows/ci.yml` vérifie chaque pull request et déploie quand `main` change, si les
-  secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` existent.
+  secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` sont dans l'environnement GitHub `deployment`.
 - Travail en pull request (voir `CONTRIBUTING.md`), pas de commit direct sur `main`.
 - Plus tard : le dynamique dans un Worker d'API séparé ; le suivi des joueurs reste à choisir.
