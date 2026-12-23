@@ -51,6 +51,9 @@ l'enregistrement A `akwa` vers l'IP du VPS (sans proxy). Non vérifié : vrai t�
 essence, versement du soir, bilan et jour suivant (localStorage `quete-dakwa:benskin`). Réglages en tête
 du fichier (durée, versement, essence, vitesse). Testé au navigateur en déplaçant la moto par un repère
 temporaire. Non vérifié : plaisir de conduite au clavier et au doigt, équilibre des prix.
+Nids-de-poule (23/12, `web/game/potholes.ts`) : positions à graine fixe, secousse et perte de confort
+au-dessus de 3,5 m/s. Testés en déplaçant la moto ; non déployés.
+Suite demandée : police et sens uniques comme au Cameroun (tickets 2 et 13).
 Pas encore : habitués et leurs histoires, voix, passager visible sur la moto, collisions avec piétons
 et véhicules garés.
 
