@@ -69,3 +69,17 @@ existant (`wrangler.jsonc`) ; en CI, les secrets Cloudflare existants sont
 utilisés uniquement dans le job de déploiement. Aucun nouveau token d'écriture
 ni compte payant nécessaire pour la configuration. Les quotas du plan
 Cloudflare s'appliquent.
+
+## Histoire à pied : trois services
+
+1. Livrer la commande de plantains (1 500 F ; à pied ou en négociant une course).
+2. Rapporter le panier du client à la vendeuse (400 F).
+3. Acheter deux bouteilles d’eau pour le chargeur des taxis (200 F, ou 150 F en
+   négociant ; 700 F à la livraison, achat compris).
+
+Les nouveaux dialogues sont en français/anglais, sous-titrés uniquement
+(pas de nouvelles voix enregistrées). Les montants, personnages et histoires
+sont fictifs. L'objectif et le numéro de mission s'affichent dans le HUD.
+Les anciennes sauvegardes `fini` conservent leur argent et reprennent au
+deuxième service ; « Nouvelle partie » réinitialise toute cette progression.
+Le portefeuille de la journée de benskineur reste séparé.

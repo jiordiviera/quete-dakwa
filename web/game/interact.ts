@@ -4,7 +4,7 @@ import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Blocked } from './crowd';
 import { SUBTITLES, getLang, role, t, watchLang } from './lang';
-import { CLIENT, RIDER, type createMission, type Line } from './mission';
+import { CLIENT, RIDER, SELLER, WATER, LOADER, type createMission, type Line } from './mission';
 import type { createWalk } from './walk';
 
 export type Dialogue = { speaker: string; text: string; hint: string; choices?: string[] };
@@ -18,10 +18,10 @@ const LEAVE = 4.5;   // m, on s'éloigne : la conversation s'arrête
 // model : indice dans game/assets/characters ; at : point visé, ajusté au sol libre.
 const PEOPLE = [
   { role: 'Vendeuse de fruits', model: 0, at: [82.5, -122.0], lines: ['dlg_vend_01', 'dlg_vend_03'] },
-  { role: 'Vendeuse de plantain', model: 5, at: [90.0, -127.0], lines: ['dlg_vend_02', 'dlg_vend_05'] },
-  { role: "Vendeuse d'eau", model: 2, at: [72.0, -112.0], lines: ['dlg_vend_04'] },
+  { role: SELLER, model: 5, at: [90.0, -127.0], lines: ['dlg_vend_02', 'dlg_vend_05'] },
+  { role: WATER, model: 2, at: [72.0, -112.0], lines: ['dlg_vend_04'] },
   { role: 'Taximan', model: 1, at: [86.0, -116.0], lines: ['dlg_taxi_01', 'dlg_taxi_05', 'dlg_taxi_04'] },
-  { role: 'Chargeur', model: 3, at: [66.0, -104.0], lines: ['dlg_taxi_03', 'dlg_taxi_02'] },
+  { role: LOADER, model: 3, at: [66.0, -104.0], lines: ['dlg_taxi_03', 'dlg_taxi_02'] },
   { role: CLIENT, model: 1, at: [20.0, -70.0], lines: [] as string[] },
   // le benskineur est assis sur sa moto (modèle du quartier), pas un personnage debout
   { role: RIDER, model: -1, at: [84.0, -120.0], lines: [] as string[] },
