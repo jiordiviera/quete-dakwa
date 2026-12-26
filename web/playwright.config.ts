@@ -1,0 +1,16 @@
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  testMatch: '**/*.spec.ts',
+  use: { baseURL: 'http://127.0.0.1:3210', locale: 'fr-FR' },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], locale: 'fr-FR' } },
+    { name: 'mobile', use: { ...devices['Pixel 7'], locale: 'fr-FR' } },
+  ],
+  webServer: {
+    command: 'python3 -m http.server 3210 --bind 127.0.0.1 --directory out',
+    url: 'http://127.0.0.1:3210',
+    reuseExistingServer: !process.env.CI,
+  },
+});

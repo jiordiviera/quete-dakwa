@@ -18,6 +18,6 @@ export function writeSave(save: Save) {
 }
 
 export const clearSave = () => {
-  localStorage.removeItem(KEY);
+  try { localStorage.removeItem(KEY); } catch { /* stockage refusé */ }
   clearMission();   // nouvelle partie : la mission repart aussi
 };

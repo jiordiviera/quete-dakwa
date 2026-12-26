@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
-const SIDEWALK = 0.16, SHOW = 90, REACH = 14, SPEED = 1.15, STEP = 4.2;  // m, m, m, m/s, rad/m
+const SIDEWALK = 0.16, REACH = 14, SPEED = 1.15, STEP = 4.2;  // m, m, m, m/s, rad/m
 
 const DEFORM = /* glsl */`
 attribute vec2 gait;          // phase, amplitude
@@ -64,13 +64,14 @@ const meshesOf = (o: THREE.Object3D) => {
 };
 
 /** Charge les personnages squelettés (blender/scripts/build_characters.py). */
-export async function loadCharacters(loader: GLTFLoader, base = '/assets/characters/') {
-  const index = await (await fetch(base + 'index.json', { cache: 'no-store' })).json();
+export async function loadCharacters(loader: GLTFLoader, base = '/assets/characters/', signal?: AbortSignal) {
+  const response = await fetch(base + 'index.json', { signal });
+  if (!response.ok) throw new Error('Catalogue des personnages indisponible');
+  const index = await response.json();
   return Promise.all((index.files as string[]).map((file) => loader.loadAsync(base + file)));
 }
 
 // près de la caméra : vrai squelette ; plus loin : déformation dans le nuanceur, bien moins coûteuse
-const BONES_NEAR = 18, BONES_MAX = 16;
 const SKIRT = [true, false, false, true, false, true];   // même ordre que les fichiers
 
 function staticModel(gltf: GLTF, skirt: boolean) {
@@ -103,7 +104,8 @@ function play(actor: Actor, weights: Record<string, number>, rate: number, dt: n
 }
 
 /** Retire les passants « walk » du GLB et les remplace par des marcheurs animés (avant optimize). */
-export function createCrowd(root: THREE.Object3D, characters: GLTF[]) {
+export function createCrowd(root: THREE.Object3D, characters: GLTF[],
+  profile = { crowdDistance: 90, bonesNear: 18, bonesMax: 16 }) {
   const persons = root.children.filter((o) => /^CHR_(walk|stand)_/.test(nameOf(o)));
   const models = characters.map((gltf, i) => staticModel(gltf, SKIRT[i]));
   const movers = persons.filter((o) => /^CHR_walk/.test(nameOf(o)));
@@ -176,8 +178,8 @@ export function createCrowd(root: THREE.Object3D, characters: GLTF[]) {
       const x = w.home.x - Math.sin(w.yaw) * w.offset, z = w.home.z - Math.cos(w.yaw) * w.offset;
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z);
       const yaw = w.dir > 0 ? w.yaw : w.yaw + Math.PI;
-      if (distance > SHOW) continue;
-      if (distance < BONES_NEAR && bones < BONES_MAX) {
+      if (distance > profile.crowdDistance) continue;
+      if (distance < profile.bonesNear && bones < profile.bonesMax) {
         const pool = pools.get(w.model)!, k = boned.get(w.model) || 0;
         if (k === pool.length) { pool.push(rigged(w.model)); object.add(pool[k].root); }
         const actor = pool[k];
