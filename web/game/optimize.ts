@@ -2,9 +2,7 @@
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer';
 
-const NEAR = 14, MID = 45;            // mètres : détail complet / allégé / très allégé
-const HIDE_SMALL = 250, SMALL = 1.5;  // les petits objets très loin ne sont plus dessinés
-const HIDE_TINY = 90, TINY = 0.5;     // idem plus tôt pour le menu décor (hors personnages et véhicules)
+const SMALL = 1.5, TINY = 0.5;        // le petit décor lointain n'est plus dessiné
 const MIN_TRIS = 400;                 // en dessous, pas de version allégée
 
 function simplified(geo: THREE.BufferGeometry, ratio: number, error: number) {
@@ -40,7 +38,8 @@ type Item = {
   level: number; visible: boolean; near: boolean; detail: boolean; moved?: boolean;
 };
 
-export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()) {
+export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(),
+  profile = { lodNear: 14, lodMid: 45, hideSmall: 250, hideTiny: 90 }) {
   await MeshoptSimplifier.ready;
   root.updateMatrixWorld(true);
   const groups = new Map<string, { material: THREE.Material; meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] }>();
@@ -130,9 +129,9 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
       if (moved || it.moved) {
         it.moved = false;
         const distance = camera.position.distanceTo(it.sphere.center) - it.sphere.radius;
-        const level = distance < NEAR ? 0 : distance < MID ? 1 : 2;
+        const level = distance < profile.lodNear ? 0 : distance < profile.lodMid ? 1 : 2;
         const r = it.sphere.radius;
-        it.near = !(r < SMALL && distance > HIDE_SMALL) && !(it.detail && r < TINY && distance > HIDE_TINY);
+        it.near = !(r < SMALL && distance > profile.hideSmall) && !(it.detail && r < TINY && distance > profile.hideTiny);
         if (level !== it.level) { it.batch.setGeometryIdAt(it.instance, it.levels[level]); it.level = level; }
       }
       // hors champ : on ne dessine pas (chaque image, la caméra peut tourner sur place)

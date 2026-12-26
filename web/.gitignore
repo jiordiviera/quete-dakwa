@@ -46,3 +46,7 @@ next-env.d.ts
 
 # cf
 .cloudflare/
+
+# Playwright
+/test-results/
+/playwright-report/

@@ -13,11 +13,13 @@ import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
 import { createWalk } from './walk';
+import { renderProfile, reduceBudget, type Quality, type RenderBudget } from './quality';
+import { classifyStartupError, type StartupFailure } from './startup';
 
 export type GameEvents = {
   onProgress: (fraction: number, label: string) => void;
   onReady: () => void;
-  onError: (message: string) => void;
+  onError: (failure: StartupFailure) => void;
   onDialogue: (dialogue: Dialogue | null) => void;
   onHud: (hud: Hud) => void;
   onGoal: (goal: { distance: number; angle: number } | null) => void;
@@ -28,19 +30,27 @@ export type GameEvents = {
 const START = { x: 80, z: -118.5, yaw: Math.PI * 0.75 };
 
 /** Monte le jeu dans `container` et renvoie la fonction qui le démonte. */
-export function createGame(container: HTMLElement, events: GameEvents, benskin = false) {
+export function createGame(container: HTMLElement, events: GameEvents, benskin = false, quality: Quality = 'auto') {
   const abort = new AbortController();
   const { signal } = abort;
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const params = new URLSearchParams(location.search);
+  const profile = renderProfile(quality, window.matchMedia('(pointer: coarse)').matches, window.devicePixelRatio, params.get('ombres'));
+  let budget: RenderBudget = { shadows: profile.shadows, pixelRatio: profile.pixelRatio };
+  const renderer = new THREE.WebGLRenderer({ antialias: profile.antialias, powerPreference: quality === 'light' ? 'low-power' : 'default' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
   // ombres : pas sur les écrans tactiles (téléphones), la passe en plus y coûte trop. ?ombres=0 pour comparer.
-  const shadows = new URLSearchParams(location.search).get('ombres') !== '0' && !window.matchMedia('(pointer: coarse)').matches;
+  const shadows = profile.shadows;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   // netteté sur les écrans à mise à l'échelle ; plafonnée pour les cartes graphiques intégrées
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, shadows ? 1.25 : 1.5));
+  renderer.setPixelRatio(profile.pixelRatio);
+  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    renderer.setAnimationLoop(null);
+    if (!signal.aborted) events.onError('context-lost');
+  }, { signal });
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9c4cc');
@@ -71,11 +81,16 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const loader = new GLTFLoader().setDRACOLoader(draco);
 
   async function start() {
-    const [gltf, characters, silhouettes] = await Promise.all([
+    const [gltf, characters, silhouettes, district] = await Promise.all([
       // le quartier est le gros fichier : il fait avancer la barre jusqu'à 80 %
-      loader.loadAsync('/assets/quartier.glb', (e) => events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), t('Téléchargement du quartier', 'Downloading the district'))),
-      loadCharacters(loader),
+      loader.loadAsync('/assets/quartier.glb', (e) => { if (!signal.aborted) events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), t('Téléchargement du quartier', 'Downloading the district')); }),
+      loadCharacters(loader, '/assets/characters/', signal),
       loader.loadAsync('/assets/quartier_lod.glb'),
+      // Un seul téléchargement et une seule lecture JSON pour la marche, le trafic et les missions.
+      fetch('/assets/akwa_local.json', { signal }).then((response) => {
+        if (!response.ok) throw new Error('Données du quartier indisponibles');
+        return response.json();
+      }),
     ]);
     if (signal.aborted) return;
     events.onProgress(0.84, t('Installation des habitants', 'Moving in the residents'));
@@ -86,20 +101,23 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     gltf.scene.traverse((o) => {
       for (const m of [(o as THREE.Mesh).material ?? []].flat()) {
         const map = (m as THREE.MeshStandardMaterial).map;
-        if (map) map.anisotropy = 8;
+        if (map) map.anisotropy = Math.min(profile.anisotropy, renderer.capabilities.getMaxAnisotropy());
       }
     });
     const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
-    const crowd = createCrowd(gltf.scene, characters);
+    const crowd = createCrowd(gltf.scene, characters, profile);
     // modèles _00 et _03 : avec un passager (blender/generators/vehicles.py) ; _05, même rouge, est seul
     const bike = (variant: string) => gltf.scene.children.find((o) => o.name.startsWith(`VEH_mototaxi_${variant}`))?.clone();
     const moto = bike('05'), loaded = bike('00');
-    const opt = await optimize(gltf.scene, pairs);
-    const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal);
+    const opt = await optimize(gltf.scene, pairs, profile);
+    if (signal.aborted) return;
+    const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal, district);
+    if (signal.aborted) return;
     // journée de benskineur : ni mission ni marche, on conduit (walk ne sert que pour les collisions)
     let arrive = () => {};
     const mission = createMission(events.onHud, () => arrive());
     const talk = benskin ? null : await createInteractions(characters, walk, events.onDialogue, signal, mission, moto);
+    if (signal.aborted) return;
     arrive = () => {   // course en benskin : on descend à côté du client
       const client = talk?.where(mission.target());
       if (!client) return;
@@ -130,13 +148,13 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       if (key !== shownGoal) { shownGoal = key; events.onGoal(goal); }
     };
     events.onProgress(0.94, t('Mise en route de la circulation', 'Starting the traffic'));
-    const district = await (await fetch('/assets/akwa_local.json', { signal })).json();
     const horn = new Audio('/assets/audio/sfx/sfx_traffic_02.mp3');
     horn.volume = 0.5;
     const traffic = createTraffic(gltf.scene, district.roads, opt.refresh, () => { horn.currentTime = 0; horn.play().catch(() => {}); });
     signal.addEventListener('abort', () => horn.pause());
     if (signal.aborted) return;
     const shift = benskin && moto && loaded ? createShift(characters, moto, loaded, district, walk, camera, traffic, events, signal) : null;
+    if (benskin && !shift) throw new Error('Modèle de moto indisponible');
     if (shift) {
       walk.setActive(false);
       controls.enabled = false;
@@ -186,17 +204,29 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       }
     };
 
-    // machine trop juste : moins de 45 img/s pendant 6 s, on coupe les ombres (?ombres=1 les force)
+    // Après deux mesures consécutives lentes au premier plan, on allège le rendu.
     const slow = { frames: 0, since: performance.now(), count: 0 };
-    const forced = new URLSearchParams(location.search).get('ombres') === '1';
+    const forced = params.get('ombres') === '1' && shadows;
+    const resetSpeed = () => Object.assign(slow, { frames: 0, since: performance.now(), count: 0 });
+    document.addEventListener('visibilitychange', resetSpeed, { signal });
     const watchSpeed = () => {
+      if (document.visibilityState !== 'visible') return;
       const ms = performance.now() - slow.since;
       slow.frames++;
       if (ms < 3000) return;
-      // une fenêtre bien plus longue : l'onglet était en arrière-plan, on ne compte pas
-      slow.count = ms < 4000 && slow.frames * 1000 / ms < 45 ? slow.count + 1 : 0;
+      const fps = slow.frames * 1000 / ms;
+      const next = reduceBudget(budget, fps, forced);
+      const slower = next !== budget;
+      slow.count = ms < 4000 && slower ? slow.count + 1 : 0;
       Object.assign(slow, { frames: 0, since: performance.now() });
-      if (slow.count >= 2) sun.castShadow = false;
+      if (slow.count < 2) return;
+      if (budget.pixelRatio !== next.pixelRatio) renderer.setPixelRatio(next.pixelRatio);
+      if (budget.shadows !== next.shadows) {
+        sun.castShadow = next.shadows;
+        renderer.shadowMap.enabled = next.shadows;
+      }
+      budget = next;
+      resetSpeed();
     };
 
     const clock = new THREE.Clock();
@@ -214,11 +244,9 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       if (!noTraffic) traffic.update(dt, shift?.position ?? walk.player.position);
       if (stats) stats.traffic += performance.now() - before;
       // marge : un bâtiment juste hors champ garde son ombre dans l'image
-      opt.update(camera, shadows ? 40 : 0);
-      if (sun.castShadow) {
-        lightShadows(shift?.position ?? walk.player.position);
-        if (!forced) watchSpeed();
-      }
+      opt.update(camera, budget.shadows ? 40 : 0);
+      if (sun.castShadow) lightShadows(shift?.position ?? walk.player.position);
+      watchSpeed();
       renderer.render(scene, camera);
       if (stats && ++stats.frames && performance.now() - stats.since >= 1000) {
         const fps = Math.round(stats.frames * 1000 / (performance.now() - stats.since));
@@ -230,7 +258,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   }
 
   start().catch((error: unknown) => {
-    if (!signal.aborted) events.onError(error instanceof Error ? error.message : String(error));
+    if (!signal.aborted) { console.error(error); events.onError(classifyStartupError(error)); }
   });
 
   return () => {
@@ -239,6 +267,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     controls.dispose();
     draco.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
     renderer.domElement.remove();
   };
 }

@@ -34,9 +34,8 @@ function inside(shapes: ReturnType<typeof shape>[], x: number, y: number) {
 
 export async function createWalk(
   crowd: ReturnType<typeof createCrowd>, camera: THREE.PerspectiveCamera, controls: OrbitControls,
-  dom: HTMLElement, spawn: Save, signal: AbortSignal,
+  dom: HTMLElement, spawn: Save, signal: AbortSignal, data: District,
 ) {
-  const data: District = await (await fetch('/assets/akwa_local.json', { signal })).json();
   const buildings = data.buildings.map(shape), sidewalks = data.sidewalk.map(shape);
   const walls = data.lines.filter((l) => l.kind === 'wall').flatMap((l) => l.coords.slice(1).map((b, i) =>
     new THREE.Line3(new THREE.Vector3(l.coords[i][0], 0, -l.coords[i][1]), new THREE.Vector3(b[0], 0, -b[1]))));

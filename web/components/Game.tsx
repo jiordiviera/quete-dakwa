@@ -10,6 +10,8 @@ import type { DayEnd } from "@/game/benskin";
 import type { Dialogue } from "@/game/interact";
 import type { Hud } from "@/game/mission";
 import { num } from "@/game/lang";
+import { getQuality, watchQuality } from "@/game/quality";
+import { classifyStartupError, STARTUP_IDLE_MS, type StartupFailure } from "@/game/startup";
 
 const coarse = "(pointer: coarse)";
 const walkKeys = {
@@ -31,7 +33,8 @@ export default function Game() {
   const touch = useSyncExternalStore(watchPointer, () => matchMedia(coarse).matches, () => false);
   const container = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState({ progress: 0, label: "" });
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<StartupFailure>();
+  const quality = useSyncExternalStore(watchQuality, getQuality, () => "auto" as const);
   const [ready, setReady] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue | null>(null);
   const [hud, setHud] = useState<Hud | null>(null);
@@ -49,25 +52,55 @@ export default function Game() {
   useEffect(() => {
     let dispose: (() => void) | undefined;
     let cancelled = false;
-    // Three.js n'est chargé que dans le navigateur, sur cette page
+    let failed = false;
+    let idleTimer: number | undefined;
+    const stopTimer = () => window.clearTimeout(idleTimer);
+    const stopGame = () => { dispose?.(); dispose = undefined; };
+    const fail = (failure: StartupFailure) => {
+      if (cancelled || failed) return;
+      failed = true;
+      stopTimer();
+      stopGame();
+      setError(failure);
+      setReady(false);
+      setDialogue(null);
+      setDayEnd(null);
+      setRiding(false);
+    };
+    const watchLoading = () => {
+      stopTimer();
+      idleTimer = window.setTimeout(() => fail("timeout"), STARTUP_IDLE_MS);
+    };
+    watchLoading();
+    // L'import, le constructeur WebGL (synchrone) et le chargement des assets (asynchrone)
+    // doivent tous remonter une erreur à l'écran, sinon le quartier reste bloqué à 0 %.
     import("@/game/engine").then(({ createGame }) => {
-      if (cancelled || !container.current) return;
+      if (cancelled || failed || !container.current) return;
       const benskin = new URLSearchParams(location.search).get("mode") === "benskin";
       setDrive(benskin);
       dispose = createGame(container.current, {
-        onProgress: (progress, label) => setLoading({ progress, label }),
-        onReady: () => setReady(true),
-        onError: setError,
-        onDialogue: setDialogue,
-        onHud: setHud,
-        onGoal: setGoal,
-        onRide: () => setRiding(true),
-        onDayEnd: setDayEnd,
-      }, benskin);
+        onProgress: (progress, label) => {
+          if (cancelled || failed) return;
+          setLoading({ progress, label });
+          watchLoading();
+        },
+        onReady: () => { if (!cancelled && !failed) { stopTimer(); setReady(true); } },
+        onError: fail,
+        onDialogue: (value) => { if (!cancelled && !failed) setDialogue(value); },
+        onHud: (value) => { if (!cancelled && !failed) setHud(value); },
+        onGoal: (value) => { if (!cancelled && !failed) setGoal(value); },
+        onRide: () => { if (!cancelled && !failed) setRiding(true); },
+        onDayEnd: (value) => { if (!cancelled && !failed) setDayEnd(value); },
+      }, benskin, getQuality());
+    }).catch((cause: unknown) => {
+      if (cancelled || failed) return;
+      console.error(cause);
+      fail(classifyStartupError(cause));
     });
     return () => {
       cancelled = true;
-      dispose?.();
+      stopTimer();
+      stopGame();
       setReady(false);
       setDialogue(null);
       setDayEnd(null);
@@ -78,12 +111,12 @@ export default function Game() {
 
   return (
     <div className="relative h-full overflow-hidden bg-[#b9c4cc] font-titre">
-      <div ref={container} className="absolute inset-0 [&>canvas]:block" />
+      <div ref={container} className="absolute inset-0 [&>canvas]:block [&>canvas]:touch-none" />
       <Link href="/" className="bouton absolute top-3 left-3 z-20 text-sm">
         Menu
       </Link>
       <LangSwitch className="absolute top-16 left-3 z-20" />
-      <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? tr("C'est parti", "Let’s go") : loading.label || tr("Préparation", "Getting ready")} done={ready} error={error} />
+      <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? tr("C'est parti", "Let’s go") : loading.label || tr("Préparation", "Getting ready")} done={ready} error={error} drive={drive} quality={quality} />
       {ready && hud && (
         <div className="panneau absolute top-3 right-3 w-[min(290px,66vw)] px-4 py-3 text-right">
           <p className="text-3xl leading-none font-extrabold text-taxi tabular-nums">
@@ -123,8 +156,8 @@ export default function Game() {
         </div>
       )}
       {dialogue && (
-        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-44" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] -translate-x-1/2 px-5 pt-5 pb-4`}>
-          <p className="pastille absolute -top-3 left-4 shadow-md">{dialogue.speaker}</p>
+        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-[max(9rem,33vmin)]" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] max-h-[45dvh] -translate-x-1/2 overflow-y-auto px-5 pt-5 pb-4`}>
+          <p className="pastille mb-2 shadow-md">{dialogue.speaker}</p>
           {dialogue.text && <p className="text-lg leading-snug font-medium">{dialogue.text}</p>}
           {dialogue.choices && (
             <div className="mt-3 mb-2 flex flex-col gap-3">
@@ -142,7 +175,7 @@ export default function Game() {
       {ready && touch ? (
         // le bouton reprend l'indication clavier : « E : parler » devient « Parler »
         <TouchControls drive={drive} talk={!drive && dialogue && !dialogue.choices ? dialogue.hint.replace(/^E ?: /, "").replace(/^./, (c) => c.toUpperCase()) : null} />
-      ) : (
+      ) : ready && (
         <ul className="panneau absolute bottom-6 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-4 gap-y-1 px-3 py-2 text-sm">
           {(drive ? driveKeys : walkKeys)[lang].map(([key, action]) => (
             <li key={key} className="flex items-center gap-2"><kbd className="touche">{key}</kbd>{action}</li>

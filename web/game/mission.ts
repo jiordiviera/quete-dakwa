@@ -20,7 +20,9 @@ function load(): State {
   }
 }
 
-export const clearMission = () => localStorage.removeItem(KEY);
+export const clearMission = () => {
+  try { localStorage.removeItem(KEY); } catch { /* stockage refusé */ }
+};
 
 export function createMission(onHud: (hud: Hud) => void, ride: () => void) {
   const state = load();
