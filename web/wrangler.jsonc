@@ -1,0 +1,15 @@
+{
+  "name": "quete-dakwa",
+  "main": "./worker/analytics.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "akwa.jiordiviera.me", "custom_domain": true }],
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/analytics"]
+  },
+  "analytics_engine_datasets": [{ "binding": "GAME_ANALYTICS", "dataset": "akwa_game_usage" }],
+  "observability": { "enabled": false }
+}

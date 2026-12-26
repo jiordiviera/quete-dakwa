@@ -41,3 +41,32 @@ test('la qualité légère est sélectionnable sur le menu et transmise au mode 
   await expect(page).toHaveURL(/mode=benskin.*quality=light/);
   await expect(page.getByRole('heading', { name: 'La 3D n’est pas disponible' })).toBeVisible({ timeout: 20_000 });
 });
+
+test('mesure facultative: aucune requête sans accord, puis tentative et erreur sans identifiant', async ({ page }) => {
+  await disableWebGL(page);
+  const events: Record<string, unknown>[] = [];
+  await page.route('**/api/analytics', async (route) => {
+    events.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/?lang=fr');
+  const consent = page.getByRole('checkbox', { name: /Partager des statistiques anonymes/ });
+  await expect(consent).not.toBeChecked();
+  await page.getByRole('link', {name:'Journée de benskineur'}).click();
+  await expect(page.getByRole('heading', {name:'La 3D n’est pas disponible'})).toBeVisible({timeout:20_000});
+  expect(events).toHaveLength(0);
+  await page.getByRole('link', {name:'Menu'}).click();
+  await consent.check();
+  await page.reload();
+  await expect(consent).toBeChecked();
+  await page.getByRole('link', {name:'Journée de benskineur'}).click();
+  await expect(page.getByRole('heading', {name:'La 3D n’est pas disponible'})).toBeVisible({timeout:20_000});
+  await expect.poll(() => events.map(e => e.event)).toEqual(['launch', 'error']);
+  expect(events[1]).toMatchObject({mode:'benskin', error:'webgl'});
+  expect(Object.keys(events[1]).sort()).toEqual(['device','error','event','mode','quality']);
+  await page.getByRole('link', {name:'Menu'}).click();
+  await consent.uncheck();
+  await page.getByRole('link', {name:'Journée de benskineur'}).click();
+  await expect(page.getByRole('heading', {name:'La 3D n’est pas disponible'})).toBeVisible({timeout:20_000});
+  expect(events).toHaveLength(2);
+});

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { clearSave, loadSave } from "@/game/save";
 import { useLang } from "./useLang";
+import { getAnalyticsConsent, setAnalyticsConsent, watchAnalyticsConsent } from "@/game/analytics";
 import { getQuality, setQuality, watchQuality, qualityHref } from "@/game/quality";
 
 const subscribe = () => () => {};
@@ -13,6 +14,7 @@ export default function Menu() {
   // faux au rendu serveur, vrai ensuite si une position est enregistrée
   const saved = useSyncExternalStore(subscribe, () => loadSave() !== null, () => false);
   const quality = useSyncExternalStore(watchQuality, getQuality, () => "auto" as const);
+  const analytics = useSyncExternalStore(watchAnalyticsConsent, getAnalyticsConsent, () => false);
   const base = "font-titre font-semibold rounded-xl px-9 py-3.5 text-center text-lg transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
   const primary = `${base} bg-taxi font-bold text-asphalte shadow-[0_6px_0_var(--color-terre)] hover:brightness-110`;
   const secondary = `${base} border border-white/40 bg-asphalte/40 hover:bg-white/10`;
@@ -34,6 +36,13 @@ export default function Menu() {
           {value === "auto" ? tr("Auto", "Auto") : tr("Léger", "Light")}
         </button>
       ))}
+    </div>
+    <div className="max-w-sm text-xs text-white/85">
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={analytics} onChange={(event) => setAnalyticsConsent(event.target.checked)} />
+        {tr("Partager des statistiques anonymes de jeu (facultatif)", "Share anonymous game statistics (optional)")}
+      </label>
+      <p className="mt-1">{tr("Parties, durée active et erreurs, sans identifiant ni cookie. Révocable ici. Activé à la prochaine partie.", "Sessions, active time and errors, without identifiers or cookies. Turn off here. Applies from the next session.")}</p>
     </div>
     </div>
   );

@@ -21,3 +21,51 @@ les régénérer (voir le README à la racine).
 - WebGL reste indispensable. En cas d’échec de chargement, l’écran affiche une explication et permet de réessayer.
 - `pnpm test` : tests de la sélection du profil et de la gestion des erreurs de démarrage.
 - `pnpm run build:static && pnpm exec playwright install chromium && pnpm run test:browser` : tests de la page en navigateur, sur desktop et mobile simulé.
+
+## Statistiques de jeu facultatives
+
+Le jeu reste un export statique. Le même Worker Cloudflare sert les assets et
+reçoit uniquement les POST sur `/api/analytics` (autres fichiers servis
+directement par Cloudflare). Le dataset Analytics Engine `akwa_game_usage` est
+créé à la première écriture. Le choix du joueur, désactivé par défaut, est
+conservé localement ; DNT et Global Privacy Control désactivent la mesure.
+Aucun cookie d'analytics ni identifiant de personne/appareil/session, adresse
+IP, URL de provenance, contenu de conversation ou position n'est enregistré par
+la mesure. Cloudflare traite la connexion nécessaire au service de l'application.
+Les données sont accessibles côté compte Cloudflare, pas depuis le jeu public.
+
+Une ligne est émise à la tentative de lancement (`launch`), au chargement du
+moteur (`ready`), à la première commande de jeu (`played`), à une erreur
+catégorisée (`error`), et périodiquement pour les secondes actives
+(`active_seconds`, pause après 30 s sans commande ou onglet masqué). Réessayer
+constitue une nouvelle tentative. Ce sont des comptes de parties/tentatives
+consentantes, pas des joueurs uniques ; les abandons non signalés, pertes réseau
+et appels falsifiés peuvent fausser les mesures. Pas de donnée historique.
+Les compteurs sont agrégés, non adaptés à la facturation. La mesure n'est pas
+bloquante, même dans l'archive statique sans Worker.
+
+Dans Cloudflare, Workers & Pages > Analytics Engine (ou l'API SQL avec un token
+de lecture Analytics), interroger les 7 derniers jours :
+
+```sql
+SELECT blob1 AS evenement, blob2 AS mode, blob3 AS qualite,
+       blob4 AS appareil, blob5 AS erreur,
+       SUM(_sample_interval) AS total,
+       SUM(_sample_interval * double1) AS secondes_actives
+FROM akwa_game_usage
+WHERE timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY evenement, mode, qualite, appareil, erreur
+ORDER BY evenement, total DESC
+```
+
+Calculs : taux de chargement = ready/launch, taux de jeu = played/launch,
+durée active moyenne indicative = secondes_actives/played (même période et mode).
+Les délais et limites de conservation sont ceux d'Analytics Engine ; les
+nombres peuvent être échantillonnés. Ne pas exposer le token de lecture en front.
+
+`pnpm run build:static` puis `npx --yes wrangler@4.177.0 deploy --dry-run` vérifie
+la configuration sans déployer. `pnpm run deploy:cf` déploie sur le Worker
+existant (`wrangler.jsonc`) ; en CI, les secrets Cloudflare existants sont
+utilisés uniquement dans le job de déploiement. Aucun nouveau token d'écriture
+ni compte payant nécessaire pour la configuration. Les quotas du plan
+Cloudflare s'appliquent.

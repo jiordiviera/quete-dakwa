@@ -11,6 +11,7 @@ import type { Dialogue } from "@/game/interact";
 import type { Hud } from "@/game/mission";
 import { num } from "@/game/lang";
 import { getQuality, watchQuality } from "@/game/quality";
+import { startGameAnalytics } from "@/game/analytics";
 import { classifyStartupError, STARTUP_IDLE_MS, type StartupFailure } from "@/game/startup";
 
 const coarse = "(pointer: coarse)";
@@ -51,6 +52,9 @@ export default function Game() {
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
+    const benskin = new URLSearchParams(location.search).get("mode") === "benskin";
+    const chosenQuality = getQuality();
+    const usage = container.current ? startGameAnalytics(benskin, chosenQuality, container.current) : undefined;
     let cancelled = false;
     let failed = false;
     let idleTimer: number | undefined;
@@ -61,6 +65,7 @@ export default function Game() {
       failed = true;
       stopTimer();
       stopGame();
+      usage?.error(failure);
       setError(failure);
       setReady(false);
       setDialogue(null);
@@ -76,7 +81,6 @@ export default function Game() {
     // doivent tous remonter une erreur à l'écran, sinon le quartier reste bloqué à 0 %.
     import("@/game/engine").then(({ createGame }) => {
       if (cancelled || failed || !container.current) return;
-      const benskin = new URLSearchParams(location.search).get("mode") === "benskin";
       setDrive(benskin);
       dispose = createGame(container.current, {
         onProgress: (progress, label) => {
@@ -84,14 +88,14 @@ export default function Game() {
           setLoading({ progress, label });
           watchLoading();
         },
-        onReady: () => { if (!cancelled && !failed) { stopTimer(); setReady(true); } },
+        onReady: () => { if (!cancelled && !failed) { stopTimer(); usage?.ready(); setReady(true); } },
         onError: fail,
         onDialogue: (value) => { if (!cancelled && !failed) setDialogue(value); },
         onHud: (value) => { if (!cancelled && !failed) setHud(value); },
         onGoal: (value) => { if (!cancelled && !failed) setGoal(value); },
         onRide: () => { if (!cancelled && !failed) setRiding(true); },
         onDayEnd: (value) => { if (!cancelled && !failed) setDayEnd(value); },
-      }, benskin, getQuality());
+      }, benskin, chosenQuality);
     }).catch((cause: unknown) => {
       if (cancelled || failed) return;
       console.error(cause);
@@ -99,6 +103,7 @@ export default function Game() {
     });
     return () => {
       cancelled = true;
+      usage?.close();
       stopTimer();
       stopGame();
       setReady(false);
