@@ -1,0 +1,91 @@
+name: Demo gameplay capture
+on:
+  push:
+    branches:
+      - demo/gameplay-capture-20261226
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm build:static
+        working-directory: web
+      - run: pnpm exec playwright install --with-deps chromium
+        working-directory: web
+      - name: Record actual playable game
+        working-directory: web
+        shell: bash
+        run: |
+          set -e
+          mkdir -p /tmp/akwa-capture
+          python3 -m http.server 3210 --bind 127.0.0.1 --directory out >/tmp/akwa-server.log 2>&1 &
+          cat > capture-demo.mjs <<'JS'
+          import { chromium } from '@playwright/test';
+          import { writeFile } from 'node:fs/promises';
+          const browser = await chromium.launch({ headless:true, args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'] });
+          const log = [];
+          async function capture(name, mode, action) {
+            const ctx = await browser.newContext({ viewport:{width:720,height:1280}, locale:'fr-FR', deviceScaleFactor:1, recordVideo:{dir:'/tmp/akwa-capture',size:{width:720,height:1280}} });
+            const p = await ctx.newPage();
+            const t0 = Date.now();
+            p.on('pageerror', e => console.log(name, e.message));
+            await p.goto('http://127.0.0.1:3210/jouer/?quality=light&lang=fr'+mode, {waitUntil:'domcontentloaded'});
+            await p.getByText(mode ? 'accélérer' : 'marcher', {exact:true}).waitFor({state:'visible', timeout:120000});
+            await p.waitForTimeout(1000);
+            const start=(Date.now()-t0)/1000;
+            await p.screenshot({path:'/tmp/akwa-capture/'+name+'-start.png'});
+            await action(p);
+            await p.screenshot({path:'/tmp/akwa-capture/'+name+'-end.png'});
+            const end=(Date.now()-t0)/1000;
+            const video=p.video();
+            await ctx.close();
+            await video.saveAs('/tmp/akwa-capture/'+name+'.webm');
+            log.push({name,start,end});
+            await writeFile('/tmp/akwa-capture/timing.json', JSON.stringify(log));
+          }
+          async function hold(p, keys, ms) {
+            for(const k of keys) await p.keyboard.down(k);
+            await p.waitForTimeout(ms);
+            for(const k of keys.slice().reverse()) await p.keyboard.up(k);
+          }
+          await capture('walk','',async p=>{
+            await hold(p,['z'],3500);
+            await hold(p,['d'],1700);
+            await hold(p,['z','Shift'],2600);
+            await p.keyboard.press('e');
+            await p.waitForTimeout(1000);
+            await p.keyboard.press('v');
+            await p.waitForTimeout(2500);
+            await p.mouse.move(350,620);
+            await p.mouse.down();
+            await p.mouse.move(540,600,{steps:10});
+            await p.mouse.up();
+            await p.waitForTimeout(1000);
+          });
+          await capture('ride','&mode=benskin',async p=>{
+            await hold(p,['z'],4000);
+            await hold(p,['z','d'],1300);
+            await hold(p,['z'],3200);
+            await hold(p,['s'],1200);
+            await p.waitForTimeout(800);
+          });
+          await browser.close();
+          JS
+          node capture-demo.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gameplay-capture
+          path: /tmp/akwa-capture/
+          retention-days: 1
