@@ -60,9 +60,9 @@ jobs:
             for(const k of keys.slice().reverse()) await p.keyboard.up(k);
           }
           await capture('walk','',async p=>{
-            await hold(p,['z'],3500);
+            await hold(p,['ArrowUp'],3500);
             await hold(p,['d'],1700);
-            await hold(p,['z','Shift'],2600);
+            await hold(p,['ArrowUp','Shift'],2600);
             await p.keyboard.press('e');
             await p.waitForTimeout(1000);
             await p.keyboard.press('v');
@@ -74,10 +74,10 @@ jobs:
             await p.waitForTimeout(1000);
           });
           await capture('ride','&mode=benskin',async p=>{
-            await hold(p,['z'],4000);
-            await hold(p,['z','d'],1300);
-            await hold(p,['z'],3200);
-            await hold(p,['s'],1200);
+            await hold(p,['ArrowUp'],4000);
+            await hold(p,['ArrowUp','ArrowRight'],1300);
+            await hold(p,['ArrowUp'],3200);
+            await hold(p,['ArrowDown'],1200);
             await p.waitForTimeout(800);
           });
           await browser.close();
