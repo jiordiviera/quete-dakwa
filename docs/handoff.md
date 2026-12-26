@@ -43,7 +43,7 @@ MPFB : installation refusée par le mode auto, ne pas contourner. Rien de commit
 En ligne : https://akwa.jiordiviera.me, servi par Cloudflare (Worker `quete-dakwa`, voir plus bas).
 L'ancien hébergement VPS (PM2 `quete-dakwa`, `deploy/deploy.sh`) tourne encore mais ne reçoit plus le
 domaine ; `src/` y a été partiellement mis à jour le 23/12 sans reconstruction. Retour arrière :
-retirer `domains` de `web/cloudflare.config.ts`, détacher le domaine du Worker, recréer
+retirer la route de domaine personnalisé de `web/wrangler.jsonc`, détacher le domaine du Worker, recréer
 l'enregistrement A `akwa` vers l'IP du VPS (sans proxy). Non vérifié : vrai téléphone.
 
 ## Journée de benskineur (22/12/2026)
@@ -65,9 +65,9 @@ et véhicules garés.
 - En attente : accord pour déployer (anglais et noms inventés).
 
 ## Déploiement Cloudflare
-- `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `cf deploy ./out`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
-- La même commande met à jour akwa.jiordiviera.me (`domains` dans `web/cloudflare.config.ts`) et l'adresse workers.dev (`workersDev: true`).
+- `cd web && pnpm run deploy:cf` : construction statique (`STATIC_EXPORT=1`, dossier `out/`) puis `wrangler deploy`, Worker `quete-dakwa` (adresse workers.dev). En ligne : https://quete-dakwa.jiordikengne.workers.dev (compte personnel : `CLOUDFLARE_ACCOUNT_ID` à donner, deux comptes disponibles).
+- La même commande met à jour akwa.jiordiviera.me (`routes` dans `web/wrangler.jsonc`) et l'adresse workers.dev (`workers_dev: true`).
 - Automatique : `.github/workflows/ci.yml` vérifie chaque pull request et déploie quand `main` change, si les
   secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` sont dans l'environnement GitHub `deployment`.
 - Travail en pull request (voir `CONTRIBUTING.md`), pas de commit direct sur `main`.
-- Plus tard : le dynamique dans un Worker d'API séparé ; le suivi des joueurs reste à choisir.
+- Le même Worker collecte les statistiques de jeu facultatives via /api/analytics (voir web/README.md). Les futurs comptes/classements pourront utiliser un Worker séparé.

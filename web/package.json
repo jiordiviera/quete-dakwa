@@ -14,7 +14,7 @@
     "test:browser": "playwright test",
     "typecheck": "next typegen && tsc --noEmit",
     "build:static": "node scripts/sync-assets.mjs && STATIC_EXPORT=1 next build",
-    "deploy:cf": "pnpm run build:static && cf deploy ./out"
+    "deploy:cf": "pnpm run build:static && npx --yes wrangler@4.177.0 deploy"
   },
   "dependencies": {
     "meshoptimizer": "0.22.0",
