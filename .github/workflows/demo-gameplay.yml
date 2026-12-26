@@ -1,4 +1,4 @@
-name: Demo gameplay capture
+name: Demo native gameplay capture
 on:
   push:
     branches:
@@ -8,7 +8,11 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [walk, ride, mission1, mission2, mission3, aerial, ui]
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -19,83 +23,156 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
+      - name: Enable deterministic frame capture on this disposable checkout only
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('web/game/engine.ts')
+          s=p.read_text()
+          a='renderer.setAnimationLoop(() => {'
+          b='const dt = Math.min(clock.getDelta(), 0.05);'
+          c='      watchSpeed();'
+          d='    });\n    events.onReady();'
+          assert all(s.count(x)==1 for x in (a,b,c,d))
+          s=s.replace(a,'const captureFrame = (fixed?: number) => {').replace(b,'const dt = fixed ?? Math.min(clock.getDelta(), 0.05);').replace(c,'      if (fixed === undefined) watchSpeed();').replace(d,"    };\n    if (params.has('demoCapture')) {\n      (window as unknown as {__demoStep: () => void}).__demoStep = () => captureFrame(1 / 24);\n      captureFrame(1 / 24);\n    } else renderer.setAnimationLoop(() => captureFrame());\n    events.onReady();")
+          p.write_text(s)
+          PY
       - run: pnpm install --frozen-lockfile && pnpm build:static
         working-directory: web
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: web
-      - name: Record actual playable game
+      - name: Capture native 1080p simulation frames
         working-directory: web
         shell: bash
+        env:
+          SCENE: ${{ matrix.scene }}
         run: |
           set -e
-          mkdir -p /tmp/akwa-capture
+          mkdir -p /tmp/akwa-hq/output /tmp/akwa-hq/frames
           python3 -m http.server 3210 --bind 127.0.0.1 --directory out >/tmp/akwa-server.log 2>&1 &
-          cat > capture-demo.mjs <<'JS'
+          cat > capture-hq.mjs <<'JS'
           import { chromium } from '@playwright/test';
-          import { writeFile } from 'node:fs/promises';
+          import { mkdir, writeFile, rm } from 'node:fs/promises';
+          import { spawnSync } from 'node:child_process';
           const browser = await chromium.launch({ headless:true, args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'] });
-          const log = [];
-          async function capture(name, setup, ready, action) {
-            const ctx = await browser.newContext({ viewport:{width:720,height:1280}, locale:'fr-FR', deviceScaleFactor:1, recordVideo:{dir:'/tmp/akwa-capture',size:{width:720,height:1280}} });
-            const p = await ctx.newPage();
-            const t0 = Date.now();
-            p.on('pageerror', e => console.log(name, e.message));
-            let start=0, end=0;
-            try {
-              await setup(p);
-              await ready(p);
-              await p.waitForTimeout(1000);
-              start=(Date.now()-t0)/1000;
-              await p.screenshot({path:'/tmp/akwa-capture/'+name+'-start.png'});
-              await action(p);
-              await p.screenshot({path:'/tmp/akwa-capture/'+name+'-end.png'});
-            } catch (e) { console.log(name, String(e)); await p.screenshot({path:'/tmp/akwa-capture/'+name+'-error.png'}); }
+          const scene=process.env.SCENE;
+          const root='http://127.0.0.1:3210/';
+          const out='/tmp/akwa-hq/output';
+          const notes=[];
+          function sh(args){const p=spawnSync('ffmpeg',args,{stdio:'inherit'});if(p.status!==0)throw Error('ffmpeg '+p.status);}
+          async function capture(name, setup, ready, sequence, isGame=true){
+            const ctx=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1,locale:'fr-FR'});
+            const page=await ctx.newPage();
+            const dir='/tmp/akwa-hq/frames/'+name;
+            await mkdir(dir,{recursive:true});
+            const start=Date.now();
+            let n=0;
+            async function frames(count) {
+              for(let i=0;i<count;i++){
+                if(isGame)await page.evaluate(()=>window.__demoStep());
+                else await page.waitForTimeout(25);
+                await page.screenshot({path:dir+'/'+String(n).padStart(5,'0')+'.jpg',type:'jpeg',quality:94,timeout:60000});
+                n++;
+                if(n%24===0) console.log(name,n,'frames',Math.round((Date.now()-start)/1000),'seconds');
+              }
+            }
+            try{
+              await setup(page);
+              await ready(page);
+              if(isGame){
+                await page.waitForFunction(()=>typeof window.__demoStep==='function',{},{timeout:120000});
+                await page.waitForTimeout(900);
+                const res=await page.locator('canvas').evaluate(c=>[c.width,c.height]);
+                console.log('REAL CANVAS',name,res);
+                if(res[0]!==1920||res[1]!==1080)throw Error('Unexpected non-native canvas '+res);
+              }
+              await sequence(page,frames);
+              await page.screenshot({path:out+'/'+name+'-proof.png'});
+              notes.push({name,frames:n,native:isGame,elapsed:Math.round((Date.now()-start)/1000)});
+            }catch(e){console.error(name, String(e));await page.screenshot({path:out+'/'+name+'-error.png'}).catch(()=>{});notes.push({name,frames:n,error:String(e)});}
             finally {
-              end=(Date.now()-t0)/1000;
-              const video=p.video();
               await ctx.close();
-              await video.saveAs('/tmp/akwa-capture/'+name+'.webm');
-              log.push({name,start,end});
-              await writeFile('/tmp/akwa-capture/timing.json', JSON.stringify(log));
+              if(n>0)sh(['-hide_banner','-loglevel','error','-y','-framerate','24','-i',dir+'/%05d.jpg','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p',out+'/'+name+'.mp4']);
+              await rm(dir,{recursive:true,force:true});
+              await writeFile(out+'/notes.json',JSON.stringify(notes));
             }
           }
-          const root='http://127.0.0.1:3210/';
-          async function hold(p, keys, ms){
-            for(const k of keys) await p.keyboard.down(k);
-            await p.waitForTimeout(ms);
-            for(const k of keys.slice().reverse()) await p.keyboard.up(k);
-          }
-          function setup(mode){return p=>p.goto(root+'jouer/?quality=light&lang=fr'+mode,{waitUntil:'domcontentloaded'});}
+          function setup(mode='', state=null, pos=null){return async p=>{
+            if(state||pos)await p.addInitScript(({state,pos})=>{
+              if(state)localStorage.setItem('quete-dakwa:mission',JSON.stringify(state));
+              if(pos)localStorage.setItem('quete-dakwa:position',JSON.stringify(pos));
+            },{state,pos});
+            await p.goto(root+'jouer/?quality=auto&ombres=0&demoCapture=1&lang=fr'+mode,{waitUntil:'domcontentloaded'});
+          };}
           const ready=p=>p.locator('kbd').first().waitFor({state:'visible',timeout:120000});
-          await capture('walk',setup(''),ready,async p=>{
-            await hold(p,['ArrowUp'],3800);
-            await hold(p,['d'],1700);
-            await hold(p,['ArrowUp','Shift'],2600);
-            await p.mouse.move(350,620);
-            await p.mouse.down();
-            await p.mouse.move(450,620,{steps:10});
-            await p.mouse.up();
-            await p.keyboard.press('v');
-            await p.waitForTimeout(1000);
-            await p.mouse.move(350,620);
-            await p.mouse.down();
-            await p.mouse.move(540,600,{steps:10});
-            await p.mouse.up();
-            await p.waitForTimeout(2200);
-          });
-          await capture('ride',setup('&mode=benskin'),ready,async p=>{
-            await hold(p,['ArrowUp'],4200);
-            await hold(p,['ArrowUp','ArrowRight'],1100);
-            await hold(p,['ArrowUp'],3500);
-            await hold(p,['ArrowDown'],1200);
-            await p.waitForTimeout(800);
-          });
+          const seller={x:88.86862915,z:-125.86862915,yaw:-Math.PI/4};
+          const client={x:21.446926627,z:-69.630448187,yaw:Math.PI/2};
+          const water={x:73.6,z:-112,yaw:Math.PI/2};
+          const loader={x:67.6,z:-104,yaw:Math.PI/2};
+          function state(step,money){return {step,money,rode:true};}
+          async function talk(name,s,pos,choice,afterText,framesBefore=42){
+            await capture(name,setup('',s,pos),ready,async(p,frames)=>{
+              await frames(6);await p.keyboard.press('e');
+              await p.getByRole('button',{name:choice,exact:false}).waitFor({timeout:10000});
+              await frames(framesBefore);
+              await p.getByRole('button',{name:choice,exact:false}).click();
+              if(afterText)await p.getByText(afterText,{exact:false}).first().waitFor({timeout:10000});
+              await frames(26);
+            });
+          }
+          if(scene==='walk'){
+            await capture('walk',setup(),ready,async(p,f)=>{
+              await p.keyboard.down('ArrowUp');await f(48);
+              await p.keyboard.down('Shift');await f(48);
+              await p.keyboard.up('Shift');await p.keyboard.up('ArrowUp');
+            });
+          } else if(scene==='ride'){
+            await capture('ride',setup('&mode=benskin'),ready,async(p,f)=>{
+              await p.keyboard.down('ArrowUp');await f(60);
+              await p.keyboard.down('ArrowRight');await f(20);
+              await p.keyboard.up('ArrowRight');await f(28);
+              await p.keyboard.up('ArrowUp');
+            });
+          } else if(scene==='aerial'){
+            await capture('aerial',setup(),ready,async(p,f)=>{
+              await p.keyboard.press('v');
+              await p.mouse.move(950,520);await p.mouse.down();
+              for(let i=0;i<72;i++){await p.mouse.move(950+i*3.0,520+Math.sin(i/72*Math.PI)*24);await f(1);}
+              await p.mouse.up();
+            });
+          } else if(scene==='mission1'){
+            await talk('plantain-offer',state('offre',1000),seller,'D’accord, je m’en occupe'.replaceAll('’',"'"),'Merci ! Suis le repère.',48);
+            await talk('plantain-delivery',state('livraison',1000),client,'Voici votre paquet','Merci beaucoup.',36);
+          } else if(scene==='mission2'){
+            await talk('basket-offer',state('panier-offre',2500),client,'Je lui rapporte','Merci ! Tu connais le chemin',42);
+            await talk('basket-return',state('panier-retour',2500),seller,'Voici le panier','Merci, voici tes 400 francs',36);
+          } else if(scene==='mission3'){
+            await capture('water',setup('',state('eau-achat',2900),water),ready,async(p,f)=>{
+              await f(5);await p.keyboard.press('e');
+              await p.getByRole('button',{name:'150 francs les deux',exact:false}).waitFor({timeout:10000});
+              await f(34);await p.getByRole('button',{name:'150 francs les deux',exact:false}).click();
+              await p.getByRole('button',{name:'Payer 150 francs',exact:false}).waitFor({timeout:10000});
+              await f(30);await p.getByRole('button',{name:'Payer 150 francs',exact:false}).click();await f(30);
+            });
+            await talk('water-return',state('eau-retour',2750),loader,'Remettre les deux bouteilles','Merci ! Voici 700 francs',36);
+          } else if(scene==='ui'){
+            await capture('menu',async p=>{await p.goto(root+'?lang=fr');},p=>p.getByRole('button',{name:'Auto',exact:true}).waitFor(),async(p,f)=>{
+              await f(20);await p.getByRole('button',{name:'Léger',exact:true}).click();
+              await f(24);await p.getByRole('checkbox',{name:/Partager des statistiques anonymes/}).check();
+              await f(24);await p.getByRole('checkbox',{name:/Partager des statistiques anonymes/}).uncheck();
+              await f(12);
+            },false);
+            await capture('retry',async p=>{
+              await p.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;Object.defineProperty(HTMLCanvasElement.prototype,'getContext',{value:function(...args){if(args[0].toLowerCase().includes('webgl'))return null;return Reflect.apply(original,this,args)}});});
+              await p.goto(root+'jouer/?mode=benskin&quality=light&lang=fr');
+            },p=>p.getByRole('heading',{name:'La 3D n’est pas disponible'}).waitFor({timeout:20000}),async(p,f)=>{await f(48);},false);
+          }
           await browser.close();
           JS
-          node capture-demo.mjs
+          node capture-hq.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gameplay-movement-capture
-          path: /tmp/akwa-capture/
+          name: native-${{ matrix.scene }}
+          path: /tmp/akwa-hq/output/
           retention-days: 1
