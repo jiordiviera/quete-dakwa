@@ -63,7 +63,7 @@ jobs:
           async function capture(name, setup, ready, sequence, isGame=true){
             const ctx=await browser.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:1,locale:'fr-FR'});
             const page=await ctx.newPage();
-            const dir='/tmp/akwa-hq/frames/'+name;
+            const dir=out+'/frames/'+name;
             await mkdir(dir,{recursive:true});
             const start=Date.now();
             let n=0;
@@ -92,8 +92,6 @@ jobs:
             }catch(e){console.error(name, String(e));await page.screenshot({path:out+'/'+name+'-error.png'}).catch(()=>{});notes.push({name,frames:n,error:String(e)});}
             finally {
               await ctx.close();
-              if(n>0)sh(['-hide_banner','-loglevel','error','-y','-framerate','24','-i',dir+'/%05d.jpg','-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p',out+'/'+name+'.mp4']);
-              await rm(dir,{recursive:true,force:true});
               await writeFile(out+'/notes.json',JSON.stringify(notes));
             }
           }
