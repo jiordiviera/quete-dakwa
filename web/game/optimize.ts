@@ -144,5 +144,5 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
   }
   // triangles des personnages et véhicules à chaque niveau (mesure de l'allègement)
   const lod = [0, 1, 2].map((l) => items.reduce((sum, it) => sum + (it.detail ? 0 : it.tris[l]), 0));
-  return { lod, object: out, update, refresh, batches: out.children.length, instances: items.length, stats };
+  return { lod, object: out, update, refresh, invalidate: () => last.set(Infinity, 0, 0), batches: out.children.length, instances: items.length, stats };
 }
