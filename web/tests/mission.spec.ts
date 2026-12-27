@@ -16,3 +16,22 @@ test('une ancienne partie reprend à la deuxième mission dans le vrai quartier'
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveCount(0, {timeout:10_000});
 });
+
+test('la commande supplémentaire affiche trois bouteilles puis paie le taximan au clavier', async ({page}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Parcours 3D complet sur Chromium desktop.');
+  test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    localStorage.setItem('quete-dakwa:mission', JSON.stringify({step:'eau-extra', money:400, rode:false}));
+    localStorage.setItem('quete-dakwa:position', JSON.stringify({x:80, z:-118.5, yaw:2.35619}));
+  });
+  await page.goto('/jouer/?quality=light&lang=fr');
+  await expect(page.getByText('Mission 3/3', {exact:true})).toBeVisible({timeout:100_000});
+  await expect(page.getByText(/Sac : 3 bouteilles/)).toBeVisible();
+  await expect(page.getByText('Taximan', {exact:true})).toBeVisible({timeout:10_000});
+  await page.keyboard.press('KeyE');
+  await expect(page.getByRole('button', {name:/Livrer la bouteille/})).toBeVisible();
+  await page.keyboard.press('Digit1');
+  await expect(page.getByText(/Sac : 2 bouteilles/)).toBeVisible();
+  await expect(page.getByText('Rapportez les bouteilles au chargeur.')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('quete-dakwa:mission')!))).toMatchObject({step:'eau-retour', money:750});
+});

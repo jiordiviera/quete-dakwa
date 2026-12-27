@@ -114,7 +114,7 @@ export async function createInteractions(
       voice.src = ROOT + sound.file.replace('audio/', '');
       voice.play().catch(() => {});
     }
-    show(person, line.text, line.choices ? t('Choisissez (1, 2 ou clic)', 'Choose (1, 2 or click)') : t('E : au revoir', 'E: goodbye'), line.choices?.map((c) => c.label));
+    show(person, line.text, line.choices ? t(`Choisissez (1–${line.choices.length} ou clic)`, `Choose (1–${line.choices.length} or click)`) : t('E : au revoir', 'E: goodbye'), line.choices?.map((c) => c.label));
   }
 
   function choose(index: number) {
@@ -136,7 +136,12 @@ export async function createInteractions(
     }
     if (talking && person.next >= person.lines.length) { person.next = 0; close(); return; }
     talking = person;
-    const sound = sounds.get(person.lines[person.next++])!;
+    const sound = sounds.get(person.lines[person.next++]);
+    if (!sound) {
+      person.next = 0;
+      say(person, { voice:'', text:t('Bonne journée !', 'Have a nice day!') });
+      return;
+    }
     voice.src = ROOT + sound.file.replace('audio/', '');
     voice.play().catch(() => {});   // le texte reste lisible si le son est refusé
     show(person, getLang() === 'en' ? SUBTITLES[sound.id] ?? sound.text : sound.text,
@@ -152,6 +157,7 @@ export async function createInteractions(
     if (e.code === 'Escape') close();
     if (e.code === 'Digit1' || e.code === 'Numpad1') choose(0);
     if (e.code === 'Digit2' || e.code === 'Numpad2') choose(1);
+    if (e.code === 'Digit3' || e.code === 'Numpad3') choose(2);
   }, { signal });
   addEventListener('quete:parler', talk, { signal });
   addEventListener('quete:choix', (e) => choose((e as CustomEvent<number>).detail), { signal });
@@ -159,9 +165,15 @@ export async function createInteractions(
   signal.addEventListener('abort', watchLang(() => { close(); shown = '?'; }));
   signal.addEventListener('abort', () => { voice.pause(); ambience.pause(); });
 
+  const lastPlayer = walk.player.position.clone();
   function update(dt: number) {
     time += dt;
     const player = walk.player.position;
+    const moved = Math.hypot(player.x-lastPlayer.x, player.z-lastPlayer.z);
+    // La marche réelle est à 1,5 m/s, la course à 4,5 m/s.
+    // Les téléportations et les grands sauts ne comptent pas.
+    if (walk.active && dt > 0 && moved <= 4.6*dt + 0.001) mission.moved(moved, moved/dt > 1.8);
+    lastPlayer.copy(player);
     let best: Person | null = null, bestDistance = RANGE;
     for (const person of people) {
       person.mixer?.update(dt);
