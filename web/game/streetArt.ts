@@ -1,0 +1,112 @@
+// Original street materials. The 512 m Blender light plate is aligned with OSM,
+// not the camera. No extra district meshes, rays, post-processing or render targets.
+import * as THREE from 'three';
+import { dressShops } from './shopfront';
+
+type Finish = 'mineral' | 'pavement' | 'plaster' | 'soil' | 'glazing' | 'mark';
+const finishes: Record<string, Finish> = {
+  MAT_asphalt: 'mineral', MAT_sidewalk: 'pavement', MAT_ground: 'soil', MAT_wall: 'plaster',
+  MAT_glass: 'glazing', MAT_glass_modern: 'glazing', MAT_paint: 'mark',
+};
+
+// Gradated air to keep the horizon legible instead of a solid grey ceiling.
+// Drawn as the renderer's background, never submitted to district LOD/shadow passes.
+export function morningSky() {
+  const w = 128, h = 64, data = new Uint8Array(w * h * 4);
+  const horizon = new THREE.Color('#ebcfa9'), mid = new THREE.Color('#a9c7d0'), top = new THREE.Color('#5384a5');
+  const c = new THREE.Color();
+  for (let y = 0; y < h; y++) {
+    const elevation = Math.sin(((y + 0.5) / h - 0.5) * Math.PI);
+    c.copy(horizon).lerp(mid, THREE.MathUtils.smoothstep(elevation, -0.02, 0.27))
+      .lerp(top, THREE.MathUtils.smoothstep(elevation, 0.21, 0.95)).convertLinearToSRGB();
+    for (let x = 0; x < w; x++) data.set([c.r * 255, c.g * 255, c.b * 255, 255], (y * w + x) * 4);
+  }
+  const sky = new THREE.DataTexture(data, w, h);
+  sky.colorSpace = THREE.SRGBColorSpace;
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  sky.minFilter = sky.magFilter = THREE.LinearFilter; sky.needsUpdate = true;
+  return sky;
+}
+
+export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
+  dressShops(root, signal);
+  const loader = new THREE.TextureLoader();
+  // Art is optional: cached geometry and missions still launch if a texture is unavailable.
+  const neutral = (v: number) => {
+    const t = new THREE.DataTexture(new Uint8Array([v,v,v,255]), 1, 1); t.needsUpdate = true; return t;
+  };
+  const neutralLight = neutral(255), neutralGrain = neutral(128);
+  const light = {value: neutralLight as THREE.Texture}, grain = {value: neutralGrain as THREE.Texture};
+  const owned: THREE.Texture[] = [neutralLight, neutralGrain];
+  function load(path: string, uniform: typeof light, repeat: boolean) {
+    loader.load(path, (tex) => {
+      if (signal.aborted) { tex.dispose(); return; }
+      if (repeat) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 2; }
+      // Both files contain raw scalar data, not sRGB photographic colour.
+      tex.colorSpace = THREE.NoColorSpace;
+      owned.push(tex); uniform.value = tex;
+    }, undefined, () => { /* Keep neutral 1px fallbacks. */ });
+  }
+  load('/art/quarter-light.png', light, false);
+  load('/art/street-grain.png', grain, true);
+  signal.addEventListener('abort', () => owned.forEach(t => t.dispose()), {once:true});
+  const foot = {value: new THREE.Vector3(0,-100,0)};
+  const seen = new Set<THREE.Material>();
+  root.traverse(o => {
+    const materials = (o as THREE.Mesh).material;
+    if (!materials) return;
+    for (const mat of Array.isArray(materials) ? materials : [materials]) {
+      const finish = finishes[mat.name];
+      if (!finish || seen.has(mat)) continue;
+      seen.add(mat);
+      // Original signs/clothing/skin and original hue variations remain intact.
+      mat.customProgramCacheKey = () => 'akwa-street-v1-' + finish;
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.streetFoot = foot;
+        shader.uniforms.streetLight = light;
+        shader.uniforms.streetGrain = grain;
+        const world = `
+          vec4 streetPoint = vec4(transformed, 1.);
+          #ifdef USE_BATCHING
+            streetPoint = batchingMatrix * streetPoint;
+          #endif
+          #ifdef USE_INSTANCING
+            streetPoint = instanceMatrix * streetPoint;
+          #endif
+          vStreet = (modelMatrix * streetPoint).xyz;
+        `;
+        shader.vertexShader = 'varying vec3 vStreet;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + world);
+        // Fades at the edge, so clamped map texels never streak into the distant district.
+        const baked = `
+          vec2 underFoot = (vStreet.xz - streetFoot.xz) / vec2(.38,.47);
+          float contact = max(0.,1.-dot(underFoot,underFoot));
+          diffuseColor.rgb *= 1.-.33*contact*contact*(1.-smoothstep(.15,.43,abs(vStreet.y-streetFoot.y)));
+          #ifndef USE_SHADOWMAP
+            vec2 uvLight = vec2(vStreet.x,-vStreet.z) / 512. + .5;
+            float border = max(abs(vStreet.x),abs(vStreet.z));
+            float cover = (1.-texture2D(streetLight, uvLight).r) * (1.-smoothstep(246.,256.,border));
+            diffuseColor.rgb *= mix(vec3(1.), vec3(.38,.47,.61), cover * (1.-smoothstep(.20,.33,vStreet.y)));
+          #endif
+        `;
+        const fac = finish === 'plaster' ? `
+          // A continuous vertical texture with no per-facade UV seams.
+          vec2 uvWall = vec2(vStreet.x + vStreet.z * .72, vStreet.y) / vec2(3.2,4.0);
+          float runoff = texture2D(streetGrain, uvWall).g;
+          float skirt = (1.-smoothstep(.20,1.5,vStreet.y)) * (.68+.32*runoff);
+          diffuseColor.rgb *= (.80 + .33*runoff) * mix(vec3(1.),vec3(.69,.58,.48),skirt);
+        ` : finish === 'glazing' ? `
+          // Painted reflection bands; no extra reflection pass or normal map.
+          float skyBand = smoothstep(.2, 9.0, vStreet.y);
+          diffuseColor.rgb += mix(vec3(.012,.030,.037),vec3(.046,.083,.100),skyBand);
+        ` : finish === 'mark' ? baked : `
+          float grain = texture2D(streetGrain, vStreet.xz / ${finish === 'pavement' ? '3.2' : '2.7'}).${finish === 'pavement' ? 'b' : 'r'};
+          diffuseColor.rgb *= ${finish === 'mineral' ? 'vec3(.78,.84,.88) * (.72 + .60*grain)' : finish === 'soil' ? 'vec3(1.02,.92,.79) * (.76 + .48*grain)' : 'vec3(.96,.93,.87) * (.56 + .76*grain)'};
+        ` + baked;
+        shader.fragmentShader = 'varying vec3 vStreet; uniform vec3 streetFoot; uniform sampler2D streetLight; uniform sampler2D streetGrain;\n' +
+          shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + fac);
+      };
+      mat.needsUpdate = true;
+    }
+  });
+  return (position: THREE.Vector3) => { foot.value = position; };
+}
