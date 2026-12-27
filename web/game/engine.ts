@@ -13,6 +13,7 @@ import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
 import { morningSky, paintDistrict } from './streetArt';
+import { decorObstacles, furnishMission } from './missionProps';
 import { createWalk } from './walk';
 import { renderProfile, reduceBudget, sceneProfile, viewRange, reduceSceneDetail, recoverSceneDetail, recoverBudget, isGameplaySample, type SceneDetail, type Quality, type RenderBudget } from './quality';
 import { classifyStartupError, type StartupFailure } from './startup';
@@ -63,7 +64,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   signal.addEventListener('abort', () => sky.dispose(), {once:true});
   const fog = new THREE.Fog('#ebcfa9', Math.min(165, profile.viewDistance * 0.4), profile.viewDistance);
   scene.fog = fog;   // brume : même teinte que le ciel
-  scene.add(new THREE.HemisphereLight('#d9ebf5', '#a97d61', 1.65));
+  scene.add(new THREE.HemisphereLight('#d9ebf5', '#b6a08b', 1.86));
   const sun = new THREE.DirectionalLight('#ffead0', 2.5);
   const sunOffset = new THREE.Vector3(144, 172, 100);
   sun.position.copy(sunOffset);
@@ -97,7 +98,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const loader = new GLTFLoader().setDRACOLoader(draco);
 
   async function start() {
-    const [gltf, characters, silhouettes, district] = await Promise.all([
+    const [gltf, characters, silhouettes, district, missionAssets] = await Promise.all([
       // le quartier est le gros fichier : il fait avancer la barre jusqu'à 80 %
       loader.loadAsync('/assets/quartier.glb', (e) => { if (!signal.aborted) events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), t('Téléchargement du quartier', 'Downloading the district')); }),
       loadCharacters(loader, '/assets/characters/', signal),
@@ -107,6 +108,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
         if (!response.ok) throw new Error('Données du quartier indisponibles');
         return response.json();
       }),
+      benskin ? Promise.resolve(null) : loader.loadAsync('/art/mission-props.glb').catch(() => null),
     ]);
     if (signal.aborted) return;
     events.onProgress(0.84, t('Installation des habitants', 'Moving in the residents'));
@@ -148,6 +150,9 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       if (spot) walk.place(spot.x, spot.z, client);
     };
     if (talk) {
+      const furnished = furnishMission(missionAssets, talk.people, walk, district.roads, decorObstacles(gltf.scene), signal);
+      walk.addStreetObstacles(furnished.solid);
+      talk.object.add(furnished.object);
       mission.hud();
       signal.addEventListener('abort', watchLang(mission.hud));
     }

@@ -43,7 +43,9 @@ export async function createWalk(
   const atWall: Blocked = (x, z) => walls.some((w) => w.closestPointToPoint(point.set(x, 0, z), true, nearest).distanceTo(point) < RADIUS);
   const nearBuilding = (x: number, z: number, r: number) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]]
     .some(([dx, dz]) => inside(buildings, x + dx, -(z + dz)));
-  const blocked: Blocked = (x, z) => Math.abs(x) > HALF || Math.abs(z) > HALF || atWall(x, z) || nearBuilding(x, z, FRONT);
+  const streetObstacles: THREE.Box2[] = [];
+  const propCollides = (x:number,z:number) => streetObstacles.some(b=>x>b.min.x-RADIUS&&x<b.max.x+RADIUS&&z>b.min.y-RADIUS&&z<b.max.y+RADIUS);
+  const blocked: Blocked = (x, z) => propCollides(x,z) || Math.abs(x) > HALF || Math.abs(z) > HALF || atWall(x, z) || nearBuilding(x, z, FRONT);
 
   const player = new THREE.Object3D();
   crowd.plan(blocked, (x, z) => inside(sidewalks, x, -z));
@@ -136,5 +138,5 @@ export async function createWalk(
 
   setActive(true);
   const ground = (x: number, z: number) => (inside(sidewalks, x, -z) ? SIDEWALK : 0);
-  return { player, update, place, setActive, blocked, ground, get active() { return active; } };
+  return { player, update, place, setActive, blocked, ground, addStreetObstacles: (boxes: THREE.Box2[]) => streetObstacles.push(...boxes), get active() { return active; } };
 }

@@ -30,6 +30,19 @@ export function morningSky() {
 
 export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
   dressShops(root, signal);
+  const interiors = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
+  root.traverse(o => {
+    const mesh=o as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
+    if (!mesh.isMesh || mesh.material.name!=='MAT_dark' || !/^BLD_/.test(mesh.parent?.name ?? '')) return;
+    if (!interiors.has(mesh.material)) {
+      const room=mesh.material.clone();
+      room.name='Akwa interior shade'; room.color.set('#4b4239');
+      room.emissive.set('#1e160f'); room.emissiveIntensity=.20;
+      interiors.set(mesh.material,room);
+    }
+    mesh.material=interiors.get(mesh.material)!;
+  });
+  signal.addEventListener('abort',()=>interiors.forEach(m=>m.dispose()),{once:true});
   const loader = new THREE.TextureLoader();
   // Art is optional: cached geometry and missions still launch if a texture is unavailable.
   const neutral = (v: number) => {
