@@ -78,6 +78,27 @@ export function reduceSceneDetail(detail: SceneDetail, fps: number): SceneDetail
   return detail;
 }
 
+/** Hystérésis : ne remonter que lorsque l’appareil garde une marge de débit. */
+export function recoverSceneDetail(detail: SceneDetail, preferred: SceneDetail, fps: number): SceneDetail {
+  if (fps < 52 || detail === preferred) return detail;
+  if (detail === 'minimum') return 'light';
+  return preferred === 'normal' ? 'normal' : detail;
+}
+
+export function recoverBudget(budget: RenderBudget, preferred: RenderBudget, fps: number, allowShadows: boolean): RenderBudget {
+  if (fps < 52) return budget;
+  if (budget.pixelRatio < preferred.pixelRatio) {
+    return { ...budget, pixelRatio: Math.min(preferred.pixelRatio, budget.pixelRatio + 0.15) };
+  }
+  if (fps >= 58 && allowShadows && preferred.shadows && !budget.shadows) return { ...budget, shadows: true };
+  return budget;
+}
+
+/** Une fenêtre masquée, non focalisée ou suspendue ne mesure pas ce que vit le joueur. */
+export function isGameplaySample(visible: boolean, focused: boolean, ms: number) {
+  return visible && focused && ms >= 3000 && ms < 12000;
+}
+
 /** Le mode léger réduit les pixels, le détail lointain et les squelettes animés, sans toucher au monde. */
 export function renderProfile(quality: Quality, touch: boolean, dpr: number, shadowsParam: string | null) {
   const light = quality === 'light';

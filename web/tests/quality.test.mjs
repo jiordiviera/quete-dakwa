@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveQuality, renderProfile, reduceBudget, qualityHref, sceneProfile, reduceSceneDetail, viewRange } from '../game/quality.ts';
+import { resolveQuality, renderProfile, reduceBudget, qualityHref, sceneProfile, reduceSceneDetail, viewRange, recoverSceneDetail, recoverBudget, isGameplaySample } from '../game/quality.ts';
 import { classifyStartupError, STARTUP_IDLE_MS } from '../game/startup.ts';
 
 test('le choix graphique explicite prime sur la préférence enregistrée', () => {
@@ -79,4 +79,25 @@ test('la portée reste suffisante pour voir le quartier en survol', () => {
   assert.equal(viewRange(160, 200), 360);
   assert.equal(viewRange(620, 250), 620);
   assert.equal(viewRange(90, NaN), 90);
+});
+
+test('ignore les mesures de fenêtres en arrière-plan, non focalisées ou suspendues', () => {
+  assert.equal(isGameplaySample(false, true, 3500), false);
+  assert.equal(isGameplaySample(true, false, 3500), false);
+  assert.equal(isGameplaySample(true, true, 12500), false);
+  assert.equal(isGameplaySample(true, true, 3500), true);
+});
+
+test('la qualité remonte lorsque le débit redevient stable, sans dépasser le choix du joueur', () => {
+  assert.equal(recoverSceneDetail('minimum', 'normal', 60), 'light');
+  assert.equal(recoverSceneDetail('light', 'normal', 60), 'normal');
+  assert.equal(recoverSceneDetail('light', 'light', 60), 'light');
+  assert.equal(recoverSceneDetail('minimum', 'normal', 40), 'minimum');
+  const low = { shadows:false, pixelRatio:0.65 };
+  const full = { shadows:true, pixelRatio:1 };
+  assert.strictEqual(recoverBudget(low, full, 40, true), low);
+  assert.ok(recoverBudget(low, full, 60, false).pixelRatio > low.pixelRatio);
+  assert.equal(recoverBudget({shadows:false,pixelRatio:1}, full, 60, false).shadows, false);
+  assert.equal(recoverBudget({shadows:false,pixelRatio:1}, full, 60, true).shadows, true);
+  assert.equal(recoverBudget({shadows:false,pixelRatio:1}, {shadows:false,pixelRatio:1}, 60, true).shadows, false);
 });

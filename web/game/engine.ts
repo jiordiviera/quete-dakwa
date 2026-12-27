@@ -13,7 +13,7 @@ import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
 import { createWalk } from './walk';
-import { renderProfile, reduceBudget, sceneProfile, viewRange, reduceSceneDetail, type SceneDetail, type Quality, type RenderBudget } from './quality';
+import { renderProfile, reduceBudget, sceneProfile, viewRange, reduceSceneDetail, recoverSceneDetail, recoverBudget, isGameplaySample, type SceneDetail, type Quality, type RenderBudget } from './quality';
 import { classifyStartupError, type StartupFailure } from './startup';
 
 export type GameEvents = {
@@ -35,9 +35,11 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const { signal } = abort;
   const params = new URLSearchParams(location.search);
   const touch = window.matchMedia('(pointer: coarse)').matches;
-  let detail: SceneDetail = quality === 'light' ? 'light' : 'normal';
+  const preferredDetail: SceneDetail = quality === 'light' ? 'light' : 'normal';
+  let detail: SceneDetail = preferredDetail;
   const profile = renderProfile(quality, touch, window.devicePixelRatio, params.get('ombres'));
-  let budget: RenderBudget = { shadows: profile.shadows, pixelRatio: profile.pixelRatio };
+  const preferredBudget: RenderBudget = { shadows: profile.shadows, pixelRatio: profile.pixelRatio };
+  let budget: RenderBudget = { ...preferredBudget };
   const renderer = new THREE.WebGLRenderer({ antialias: profile.antialias, powerPreference: quality === 'light' ? 'low-power' : 'default' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -173,7 +175,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     }
     scene.add(opt.object, crowd.object, talk?.object ?? shift!.object);
     // ?stats : images par seconde et triangles, pour mesurer
-    const stats = new URLSearchParams(location.search).has('stats') ? { frames: 0, traffic: 0, since: performance.now() } : null;
+    const stats = new URLSearchParams(location.search).has('stats') ? { frames: 0, traffic: 0, update: 0, draw: 0, since: performance.now() } : null;
     const noTraffic = new URLSearchParams(location.search).has('fige');
 
     const save = () => {
@@ -215,31 +217,45 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       }
     };
 
-    // Après deux mesures consécutives lentes au premier plan, on allège le rendu.
-    const slow = { frames: 0, since: performance.now(), count: 0 };
+    // Une mesure en arrière-plan ne doit pas dégrader le jeu quand le joueur revient.
+    // Deux fenêtres lentes pour baisser, trois rapides pour remonter, avec délai anti-oscillation.
+    const slow = { frames: 0, since: performance.now(), count: 0, fast: 0 };
+    let recoverAfter = 0;
     const forced = params.get('ombres') === '1' && shadows;
-    const resetSpeed = () => Object.assign(slow, { frames: 0, since: performance.now(), count: 0 });
+    const resetSpeed = () => Object.assign(slow, { frames: 0, since: performance.now(), count: 0, fast: 0 });
     document.addEventListener('visibilitychange', resetSpeed, { signal });
+    window.addEventListener('focus', resetSpeed, { signal });
+    window.addEventListener('blur', resetSpeed, { signal });
     const watchSpeed = () => {
-      if (document.visibilityState !== 'visible') return;
-      const ms = performance.now() - slow.since;
+      if (document.visibilityState !== 'visible' || !document.hasFocus()) { resetSpeed(); return; }
+      const now = performance.now(), ms = now - slow.since;
       slow.frames++;
       if (ms < 3000) return;
+      if (!isGameplaySample(true, true, ms)) { resetSpeed(); return; }
       const fps = slow.frames * 1000 / ms;
       let next = reduceBudget(budget, fps, forced);
-      const nextDetail = reduceSceneDetail(detail, fps);
-      if (nextDetail === 'minimum' && fps < 12 && next.pixelRatio > 0.5) {
-        next = { ...next, pixelRatio: Math.max(0.5, Math.min(0.65, next.pixelRatio - 0.15)) };
+      let nextDetail = reduceSceneDetail(detail, fps);
+      if (nextDetail === 'minimum' && fps < 12 && next.pixelRatio > 0.65) {
+        next = { ...next, pixelRatio: 0.65 };
       }
       const slower = next !== budget || nextDetail !== detail;
-      // Une machine à 1–2 FPS peut dépasser quatre secondes par fenêtre sans être en arrière-plan.
-      slow.count = ms < 12000 && slower ? slow.count + 1 : 0;
-      Object.assign(slow, { frames: 0, since: performance.now() });
-      if (slow.count < 2) return;
+      slow.count = slower ? slow.count + 1 : 0;
+      slow.fast = !slower && fps >= 52 && now >= recoverAfter ? slow.fast + 1 : 0;
+      Object.assign(slow, { frames: 0, since: now });
+      if (slow.count >= 2) {
+        recoverAfter = now + 12000;
+      } else if (slow.fast >= 3) {
+        // Netteté en priorité, ensuite détails lointains puis ombres.
+        next = recoverBudget(budget, preferredBudget, fps, detail === preferredDetail);
+        nextDetail = next.pixelRatio === preferredBudget.pixelRatio
+          ? recoverSceneDetail(detail, preferredDetail, fps) : detail;
+        recoverAfter = now + 3000;
+      } else return;
       if (budget.pixelRatio !== next.pixelRatio) renderer.setPixelRatio(next.pixelRatio);
       if (budget.shadows !== next.shadows) {
         sun.castShadow = next.shadows;
         renderer.shadowMap.enabled = next.shadows;
+        renderer.shadowMap.needsUpdate = next.shadows;
       }
       if (detail !== nextDetail) {
         detail = nextDetail;
@@ -252,6 +268,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
 
     const clock = new THREE.Clock();
     renderer.setAnimationLoop(() => {
+      const frameStart = performance.now();
       const dt = Math.min(clock.getDelta(), 0.05);
       if (shift) {
         crowd.update(dt, camera);
@@ -269,11 +286,16 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       // marge : un bâtiment juste hors champ garde son ombre dans l'image
       opt.update(camera, budget.shadows ? 40 : 0);
       if (sun.castShadow) lightShadows(shift?.position ?? walk.player.position);
+      const renderStart = performance.now();
       renderer.render(scene, camera);
+      if (stats) {
+        stats.update += renderStart - frameStart;
+        stats.draw += performance.now() - renderStart;
+      }
       if (stats && ++stats.frames && performance.now() - stats.since >= 1000) {
         const fps = Math.round(stats.frames * 1000 / (performance.now() - stats.since));
-        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${renderer.info.render.calls} appels · ${detail} · ${pairs.size} silhouettes · ${traffic.count} véhicules · circulation ${(stats.traffic / stats.frames).toFixed(1)} ms`;
-        Object.assign(stats, { frames: 0, traffic: 0, since: performance.now() });
+        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${renderer.info.render.calls} appels · ${detail} · ${pairs.size} silhouettes · ${traffic.count} véhicules · circulation ${(stats.traffic / stats.frames).toFixed(1)} ms · simulation ${(stats.update / stats.frames).toFixed(1)} ms · rendu CPU ${(stats.draw / stats.frames).toFixed(1)} ms`;
+        Object.assign(stats, { frames: 0, traffic: 0, update: 0, draw: 0, since: performance.now() });
       }
     });
     events.onReady();
