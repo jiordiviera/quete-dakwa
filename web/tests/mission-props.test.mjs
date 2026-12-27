@@ -71,3 +71,11 @@ test('le GLB Blender comprend tous les accessoires originaux, avec un budget de 
   const tris=g.meshes.flatMap(m=>m.primitives).reduce((s,p)=>s+g.accessors[p.indices].count/3,0);
   assert.ok(tris<16000,String(tris));
 });
+
+import {exitStreetProp} from '../game/walk.ts';
+test('la reprise d’une ancienne partie trouve une sortie si un accessoire recouvre la position',()=>{
+  const blocked=(x,z)=>Math.abs(x-.1)<.45&&Math.abs(z-.1)<.45;
+  const exit=exitStreetProp(.1,.1,blocked);
+  assert.ok(exit&&!blocked(exit.x,exit.z));assert.ok(Math.hypot(exit.x-.1,exit.z-.1)<1);
+  assert.equal(exitStreetProp(0,0,()=>true),null);
+});

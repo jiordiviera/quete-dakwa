@@ -32,6 +32,16 @@ function inside(shapes: ReturnType<typeof shape>[], x: number, y: number) {
   });
 }
 
+// Recovery for legacy saves only. The regular movement/camera and mission
+// positions are unchanged.
+export function exitStreetProp(x:number,z:number,blocked:Blocked) {
+  for (let r=.15;r<=1.50;r+=.15) for(let i=0;i<16;i++){
+    const a=i*Math.PI/8, px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
+    if (!blocked(px,pz)) return {x:px,z:pz};
+  }
+  return null;
+}
+
 export async function createWalk(
   crowd: ReturnType<typeof createCrowd>, camera: THREE.PerspectiveCamera, controls: OrbitControls,
   dom: HTMLElement, spawn: Save, signal: AbortSignal, data: District,
@@ -138,5 +148,20 @@ export async function createWalk(
 
   setActive(true);
   const ground = (x: number, z: number) => (inside(sidewalks, x, -z) ? SIDEWALK : 0);
-  return { player, update, place, setActive, blocked, ground, addStreetObstacles: (boxes: THREE.Box2[]) => streetObstacles.push(...boxes), get active() { return active; } };
+  function addStreetObstacles(boxes: THREE.Box2[]) {
+    streetObstacles.push(...boxes);
+    // An old save may be exactly where a newly added cooler or crate sits.
+    // Avoid trapping it in a solid prop: keep the original position whenever
+    // possible, otherwise nudge to the first free point in its immediate vicinity.
+    if (!propCollides(player.position.x, player.position.z)) return;
+    const {x,z}=player.position;
+    const exit=exitStreetProp(x,z,blocked);
+    if(exit){player.position.set(exit.x,ground(exit.x,exit.z),exit.z);return;}
+    // Never trap a historic save if a narrow passage has no nearby exit.
+    for(let i=streetObstacles.length-1;i>=0;i--){
+      const b=streetObstacles[i];
+      if(x>b.min.x-RADIUS&&x<b.max.x+RADIUS&&z>b.min.y-RADIUS&&z<b.max.y+RADIUS)streetObstacles.splice(i,1);
+    }
+  }
+  return { player, update, place, setActive, blocked, ground, addStreetObstacles, get active() { return active; } };
 }
