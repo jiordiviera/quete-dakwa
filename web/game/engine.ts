@@ -12,6 +12,7 @@ import { createMission, type Hud } from './mission';
 import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
+import { morningSky, paintDistrict } from './streetArt';
 import { createWalk } from './walk';
 import { renderProfile, reduceBudget, type Quality, type RenderBudget } from './quality';
 import { classifyStartupError, type StartupFailure } from './startup';
@@ -53,11 +54,13 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   }, { signal });
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#b9c4cc');
-  scene.fog = new THREE.Fog('#b9c4cc', 110, 620);   // brume : même teinte que le ciel
-  scene.add(new THREE.HemisphereLight('#dfeaf5', '#9a7a5a', 2.3));
-  const sun = new THREE.DirectionalLight('#fff1d8', 2.8);
-  const sunOffset = new THREE.Vector3(80, 240, 60);
+  const sky = morningSky();
+  scene.background = sky;
+  signal.addEventListener('abort', () => sky.dispose(), {once:true});
+  scene.fog = new THREE.Fog('#ebcfa9', 165, 690);   // brume : même teinte que le ciel
+  scene.add(new THREE.HemisphereLight('#d9ebf5', '#a97d61', 1.65));
+  const sun = new THREE.DirectionalLight('#ffead0', 2.5);
+  const sunOffset = new THREE.Vector3(144, 172, 100);
   sun.position.copy(sunOffset);
   sun.castShadow = shadows;
   sun.shadow.mapSize.set(2048, 2048);
@@ -97,6 +100,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     await new Promise((resolve) => setTimeout(resolve, 60));   // laisse la barre s'afficher avant le calcul
     if (signal.aborted) return;
     gltf.scene.updateMatrixWorld(true);
+    const groundHero = paintDistrict(gltf.scene, signal);
     // sol et façades vus de biais : filtrage anisotrope, sinon les textures bavent au loin
     gltf.scene.traverse((o) => {
       for (const m of [(o as THREE.Mesh).material ?? []].flat()) {
@@ -113,6 +117,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     if (signal.aborted) return;
     const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal, district);
     if (signal.aborted) return;
+    if (!benskin) groundHero(walk.player.position);
     // journée de benskineur : ni mission ni marche, on conduit (walk ne sert que pour les collisions)
     let arrive = () => {};
     const mission = createMission(events.onHud, () => arrive());
