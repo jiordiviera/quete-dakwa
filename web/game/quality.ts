@@ -42,6 +42,42 @@ export function qualityHref(path: string, quality: Quality): string {
   return `${base}?${params}`;
 }
 
+export type SceneDetail = 'normal' | 'light' | 'minimum';
+
+/** Ne modifie que les détails visibles, jamais les collisions ni les personnages de mission. */
+export function sceneProfile(detail: SceneDetail, touch: boolean) {
+  if (detail === 'minimum') return {
+    viewDistance: 90, crowdDistance: 24, bonesNear: 4, bonesMax: 1,
+    lodNear: 5, lodMid: 12, hideSmall: 40, hideTiny: 18,
+  };
+  if (detail === 'light' || touch) return {
+    viewDistance: detail === 'light' ? 160 : 280,
+    crowdDistance: detail === 'light' ? 36 : 55,
+    bonesNear: detail === 'light' ? 7 : 10,
+    bonesMax: detail === 'light' ? 3 : 6,
+    lodNear: detail === 'light' ? 7 : 10,
+    lodMid: detail === 'light' ? 22 : 32,
+    hideSmall: detail === 'light' ? 75 : 125,
+    hideTiny: detail === 'light' ? 30 : 55,
+  };
+  return { viewDistance: 620, crowdDistance: 90, bonesNear: 18, bonesMax: 16,
+    lodNear: 14, lodMid: 45, hideSmall: 250, hideTiny: 90 };
+}
+
+/** En survol, conserver suffisamment de profondeur pour voir le sol ; paliers de 20 m. */
+export function viewRange(base: number, cameraHeight: number) {
+  const height = Number.isFinite(cameraHeight) ? Math.max(0, cameraHeight) : 0;
+  return Math.max(base, Math.ceil(height * 1.8 / 20) * 20);
+}
+
+/** Un appareil particulièrement lent atteint directement le minimum. */
+export function reduceSceneDetail(detail: SceneDetail, fps: number): SceneDetail {
+  if (fps < 8) return 'minimum';
+  if (detail === 'normal' && fps < 30) return 'light';
+  if (detail === 'light' && fps < 15) return 'minimum';
+  return detail;
+}
+
 /** Le mode léger réduit les pixels, le détail lointain et les squelettes animés, sans toucher au monde. */
 export function renderProfile(quality: Quality, touch: boolean, dpr: number, shadowsParam: string | null) {
   const light = quality === 'light';
@@ -52,13 +88,7 @@ export function renderProfile(quality: Quality, touch: boolean, dpr: number, sha
     pixelRatio: Math.min(ratio, light ? 0.8 : touch ? 1 : shadows ? 1.25 : 1.5),
     antialias: !light && !touch,
     anisotropy: light ? 2 : touch ? 4 : 8,
-    crowdDistance: light ? 55 : 90,
-    bonesNear: light ? 10 : 18,
-    bonesMax: light ? 5 : 16,
-    lodNear: light ? 9 : 14,
-    lodMid: light ? 28 : 45,
-    hideSmall: light ? 150 : 250,
-    hideTiny: light ? 55 : 90,
+    ...sceneProfile(light ? 'light' : 'normal', touch),
   };
 }
 

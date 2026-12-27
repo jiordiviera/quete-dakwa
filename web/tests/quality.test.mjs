@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveQuality, renderProfile, reduceBudget, qualityHref } from '../game/quality.ts';
+import { resolveQuality, renderProfile, reduceBudget, qualityHref, sceneProfile, reduceSceneDetail, viewRange } from '../game/quality.ts';
 import { classifyStartupError, STARTUP_IDLE_MS } from '../game/startup.ts';
 
 test('le choix graphique explicite prime sur la préférence enregistrée', () => {
@@ -56,4 +56,27 @@ test('erreur WebGL : message spécifique au lieu d’un chargement infini', () =
   assert.equal(classifyStartupError(new Error('Failed to fetch')), 'load');
   assert.equal(classifyStartupError('404'), 'load');
   assert.equal(STARTUP_IDLE_MS, 90_000);
+});
+
+test('le détail adaptatif limite la profondeur et le coût géométrique sans modifier le mode de jeu', () => {
+  const normal = sceneProfile('normal', false);
+  const light = sceneProfile('light', false);
+  const min = sceneProfile('minimum', false);
+  assert.ok(normal.viewDistance > light.viewDistance && light.viewDistance > min.viewDistance);
+  assert.ok(normal.lodMid > light.lodMid && light.lodMid > min.lodMid);
+  assert.ok(normal.crowdDistance > light.crowdDistance && light.crowdDistance > min.crowdDistance);
+  assert.ok(normal.bonesMax > light.bonesMax && light.bonesMax > min.bonesMax);
+  assert.equal(reduceSceneDetail('normal', 60), 'normal');
+  assert.equal(reduceSceneDetail('normal', 24), 'light');
+  assert.equal(reduceSceneDetail('normal', 2), 'minimum');
+  assert.equal(reduceSceneDetail('light', 12), 'minimum');
+  assert.equal(reduceSceneDetail('minimum', 60), 'minimum');
+});
+
+test('la portée reste suffisante pour voir le quartier en survol', () => {
+  assert.equal(viewRange(90, 2), 90);
+  assert.equal(viewRange(90, 100), 180);
+  assert.equal(viewRange(160, 200), 360);
+  assert.equal(viewRange(620, 250), 620);
+  assert.equal(viewRange(90, NaN), 90);
 });

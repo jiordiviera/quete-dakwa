@@ -13,7 +13,7 @@ import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
 import { createWalk } from './walk';
-import { renderProfile, reduceBudget, type Quality, type RenderBudget } from './quality';
+import { renderProfile, reduceBudget, sceneProfile, viewRange, reduceSceneDetail, type SceneDetail, type Quality, type RenderBudget } from './quality';
 import { classifyStartupError, type StartupFailure } from './startup';
 
 export type GameEvents = {
@@ -34,7 +34,9 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const abort = new AbortController();
   const { signal } = abort;
   const params = new URLSearchParams(location.search);
-  const profile = renderProfile(quality, window.matchMedia('(pointer: coarse)').matches, window.devicePixelRatio, params.get('ombres'));
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  let detail: SceneDetail = quality === 'light' ? 'light' : 'normal';
+  const profile = renderProfile(quality, touch, window.devicePixelRatio, params.get('ombres'));
   let budget: RenderBudget = { shadows: profile.shadows, pixelRatio: profile.pixelRatio };
   const renderer = new THREE.WebGLRenderer({ antialias: profile.antialias, powerPreference: quality === 'light' ? 'low-power' : 'default' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -54,7 +56,8 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b9c4cc');
-  scene.fog = new THREE.Fog('#b9c4cc', 110, 620);   // brume : même teinte que le ciel
+  const fog = new THREE.Fog('#b9c4cc', Math.min(110, profile.viewDistance * 0.4), profile.viewDistance);
+  scene.fog = fog;   // brume : même teinte que le ciel
   scene.add(new THREE.HemisphereLight('#dfeaf5', '#9a7a5a', 2.3));
   const sun = new THREE.DirectionalLight('#fff1d8', 2.8);
   const sunOffset = new THREE.Vector3(80, 240, 60);
@@ -68,6 +71,14 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
 
   const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.5, 2000);
   camera.position.set(150, 170, 220);
+  const updateView = () => {
+    const range = viewRange(profile.viewDistance, camera.position.y);
+    if (fog.far === range && camera.far === range + 25) return;
+    fog.near = Math.min(110, range * 0.4);
+    fog.far = range;
+    camera.far = range + 25;
+    camera.updateProjectionMatrix();
+  };
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.update();
 
@@ -215,15 +226,25 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       slow.frames++;
       if (ms < 3000) return;
       const fps = slow.frames * 1000 / ms;
-      const next = reduceBudget(budget, fps, forced);
-      const slower = next !== budget;
-      slow.count = ms < 4000 && slower ? slow.count + 1 : 0;
+      let next = reduceBudget(budget, fps, forced);
+      const nextDetail = reduceSceneDetail(detail, fps);
+      if (nextDetail === 'minimum' && fps < 12 && next.pixelRatio > 0.5) {
+        next = { ...next, pixelRatio: Math.max(0.5, Math.min(0.65, next.pixelRatio - 0.15)) };
+      }
+      const slower = next !== budget || nextDetail !== detail;
+      // Une machine à 1–2 FPS peut dépasser quatre secondes par fenêtre sans être en arrière-plan.
+      slow.count = ms < 12000 && slower ? slow.count + 1 : 0;
       Object.assign(slow, { frames: 0, since: performance.now() });
       if (slow.count < 2) return;
       if (budget.pixelRatio !== next.pixelRatio) renderer.setPixelRatio(next.pixelRatio);
       if (budget.shadows !== next.shadows) {
         sun.castShadow = next.shadows;
         renderer.shadowMap.enabled = next.shadows;
+      }
+      if (detail !== nextDetail) {
+        detail = nextDetail;
+        Object.assign(profile, sceneProfile(detail, touch));
+        opt.invalidate();
       }
       budget = next;
       resetSpeed();
@@ -243,14 +264,15 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       const before = performance.now();
       if (!noTraffic) traffic.update(dt, shift?.position ?? walk.player.position);
       if (stats) stats.traffic += performance.now() - before;
+      watchSpeed();
+      updateView();
       // marge : un bâtiment juste hors champ garde son ombre dans l'image
       opt.update(camera, budget.shadows ? 40 : 0);
       if (sun.castShadow) lightShadows(shift?.position ?? walk.player.position);
-      watchSpeed();
       renderer.render(scene, camera);
       if (stats && ++stats.frames && performance.now() - stats.since >= 1000) {
         const fps = Math.round(stats.frames * 1000 / (performance.now() - stats.since));
-        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${pairs.size} silhouettes · ${traffic.count} véhicules · circulation ${(stats.traffic / stats.frames).toFixed(1)} ms`;
+        document.title = `${fps} img/s · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M · ${renderer.info.render.calls} appels · ${detail} · ${pairs.size} silhouettes · ${traffic.count} véhicules · circulation ${(stats.traffic / stats.frames).toFixed(1)} ms`;
         Object.assign(stats, { frames: 0, traffic: 0, since: performance.now() });
       }
     });
