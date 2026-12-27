@@ -60,7 +60,7 @@ export function sceneProfile(detail: SceneDetail, touch: boolean) {
     hideSmall: detail === 'light' ? 75 : 125,
     hideTiny: detail === 'light' ? 30 : 55,
   };
-  return { viewDistance: 620, crowdDistance: 90, bonesNear: 18, bonesMax: 16,
+  return { viewDistance: 690, crowdDistance: 90, bonesNear: 18, bonesMax: 16,
     lodNear: 14, lodMid: 45, hideSmall: 250, hideTiny: 90 };
 }
 

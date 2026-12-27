@@ -48,7 +48,7 @@ export async function createWalk(
   const player = new THREE.Object3D();
   crowd.plan(blocked, (x, z) => inside(sidewalks, x, -z));
   const keys = new Set<string>();
-  let active = false, yaw = spawn.yaw, pitch = 0.22, distance = 4.5, drag: number[] | null = null;
+  let active = false, yaw = spawn.yaw, pitch = 0.14, distance = 4.1, drag: number[] | null = null;
   let stick = { x: 0, y: 0 };   // joystick tactile
   player.position.set(spawn.x, 0, spawn.z);
   player.rotation.y = yaw;
@@ -113,7 +113,7 @@ export async function createWalk(
     const pace = move.lengthSq() ? (running ? RUN : WALK) : 0;
     crowd.player(player.position, player.rotation.y, pace, dt);
 
-    const head = player.position.clone().add(new THREE.Vector3(0, 1.45, 0));
+    const head = player.position.clone().add(new THREE.Vector3(0, 1.32, 0));
     const offset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     let reach = distance;  // la caméra ne traverse pas les murs
     for (let d = 0.5; d <= distance; d += 0.25) {
@@ -122,7 +122,9 @@ export async function createWalk(
     }
     camera.position.copy(head).addScaledVector(offset, reach);
     camera.position.y += (distance - reach) * 0.3;  // gêné par un mur : on passe au-dessus
-    camera.lookAt(head);
+    // Lead room: read approaching storefronts without moving the player collider.
+    const lead = Math.min(1.1, reach * 0.25);
+    camera.lookAt(head.x - Math.sin(yaw) * lead, head.y + 0.05, head.z - Math.cos(yaw) * lead);
   }
 
   /** Pose le joueur et tourne la caméra vers ce qu'il doit voir. */
