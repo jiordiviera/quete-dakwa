@@ -129,6 +129,7 @@ export default function Game() {
           </p>
           <p aria-live="polite" className="mt-2 leading-snug font-semibold">{hud.objective}</p>
           {hud.info && <p className="text-sm text-sable tabular-nums">{hud.info}</p>}
+          {hud.cargo && <p className="mt-1 text-xs text-taxi font-semibold">{hud.cargo}</p>}
           {goal && (
             <p className="pastille mt-2 tabular-nums">
               <span aria-hidden="true" className="mr-2 inline-block text-base leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>

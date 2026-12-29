@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMission, clearMission, SELLER, CLIENT, RIDER, LOADER, WATER } from '../game/mission.ts';
+import { createMission, clearMission, SELLER, CLIENT, RIDER, LOADER, WATER, TAXIMAN } from '../game/mission.ts';
 
 const KEY = 'quete-dakwa:mission';
 function fixture(saved) {
@@ -110,4 +110,47 @@ test('sauvegarde illisible et stockage bloqué : jeu jouable en mémoire', () =>
   take(f.game, SELLER);
   take(f.game, CLIENT);
   assert.equal(f.hud().money, 2500);
+});
+
+test('le panier fragile récompense la marche et pénalise uniquement les mètres courus', () => {
+  const f = fixture({step:'panier-offre', money:2500});
+  take(f.game, CLIENT, 2);
+  assert.match(f.hud().cargo, /300 F/);
+  for (let i=0;i<50;i++) f.game.moved(1, false);
+  f.game.moved(0, true); f.game.moved(80, true); f.game.moved(NaN, true);
+  assert.match(f.hud().cargo, /300 F/);
+  for (let i=0;i<10;i++) f.game.moved(0.5, true);
+  assert.match(f.hud().cargo, /250 F/);
+  f.reload();
+  assert.match(f.hud().cargo, /250 F/);
+  const claim=f.game.line(SELLER).choices[0].go;
+  claim(); claim();
+  assert.equal(f.hud().money, 3150);
+  assert.equal(f.game.target(), LOADER);
+});
+test('le bonus fragile peut être perdu sans bloquer la mission', () => {
+  const f=fixture({step:'panier-retour', money:2500, fragile:true, ran:29});
+  f.game.moved(1,true);
+  take(f.game,SELLER);
+  assert.equal(f.hud().money,2900);
+});
+test('une commande d’eau supplémentaire exige un détour et paie une seule fois', () => {
+  const f=fixture({step:'eau-achat',money:400});
+  const buy=f.game.line(WATER).choices[2].go;
+  buy(); buy();
+  assert.equal(f.hud().money,100); assert.equal(f.game.target(),TAXIMAN);
+  assert.match(f.hud().cargo,/3 bouteilles/);
+  f.reload(); assert.equal(f.game.target(),TAXIMAN);
+  assert.equal(f.game.line(LOADER),null);
+  const delivery=f.game.line(TAXIMAN).choices[0].go;
+  delivery(); delivery();
+  assert.equal(f.hud().money,450); assert.match(f.hud().cargo,/2 bouteilles/);
+  take(f.game,LOADER); assert.equal(f.hud().money,1150); assert.equal(f.game.target(),null);
+});
+test('le crédit évite le blocage des anciennes sauvegardes pauvres', () => {
+  const f=fixture({step:'eau-achat',money:0});
+  take(f.game,WATER); assert.equal(f.game.target(),WATER);
+  take(f.game,WATER,2); f.reload();
+  assert.match(f.hud().cargo,/200 F/);
+  take(f.game,LOADER); assert.equal(f.hud().money,500); assert.equal(f.game.target(),null);
 });
