@@ -2,6 +2,7 @@
   "name": "web",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "assets": "node scripts/sync-assets.mjs",
     "predev": "node scripts/sync-assets.mjs",
