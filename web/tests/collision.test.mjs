@@ -19,6 +19,17 @@ test('rectangle orienté, pivot et coin arrondi', () => {
   assert.equal(overlap(posed(4.47, 5.17), .35, car.to, car), null);
 });
 
+test('le dégagement statique tient compte des murs et du stationnement', () => {
+  const city = createCollisionWorld((x) => x < 0);
+  city.add(solid(5, 0, 1, 2));
+  city.indexMoving([solid(9, 0, 1, 2)]);
+  assert.equal(city.clearFixed(posed(-1, 0), .4), false);
+  assert.equal(city.clearFixed(posed(5, 0), .4), false);
+  assert.equal(city.clearFixed(posed(3, 0), .4), true);
+  assert.equal(city.clearFixed(posed(3, 0), 1.4), false);
+  assert.equal(city.clearFixed(posed(9, 0), 1.4), true);
+});
+
 test('la vitesse élevée rencontre un obstacle mince et glisse sur un véhicule', () => {
   const city = createCollisionWorld(() => false);
   city.add(solid(0, 0, .08, 3));

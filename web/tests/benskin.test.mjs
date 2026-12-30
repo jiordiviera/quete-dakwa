@@ -23,8 +23,11 @@ test('gaz et frein, négociation, pourboire et bilan sur une rue de test', (t) =
   t.mock.method(Math, 'random', () => (seed = seed * 16807 % 2147483647) / 2147483647);
   const signal = new AbortController();
   t.after(() => signal.abort());
-  const walk = { blocked: (_x, z) => z < -120, ground: () => 0 };
+  const walk = { blocked: (_x, z) => z < -121.5, ground: () => 0 };
   walk.collision = createStreetCollision(walk.blocked, []);
+  const parked = new THREE.Mesh(new THREE.BoxGeometry(4, 1.5, 1.5));
+  parked.position.set(-122, .75, -118.5);
+  walk.collision.addVehicle(parked);
   const district = {
     roads: [{ name: 'Rue de test', width: 3, coords: [[-140, 120.5], [80, 120.5]] }],
     pois: [{ name: 'Marché', x: -116, y: 118.5 }],
@@ -63,6 +66,7 @@ test('gaz et frein, négociation, pourboire et bilan sur une rue de test', (t) =
   assert.equal(Number(hud.info.match(/(\d+) s pour/)[1]), initialTime - 2);
   driveUpTo(8);
   assert.equal(hud.money, price + 100);
+  assert.ok(Math.abs(shift.position.x + 110) < 5, 'la dépose utilise le point libre côté marché');
   assert.match(dialogue.text, /100 F en plus/);
 
   until(() => day, 7201);

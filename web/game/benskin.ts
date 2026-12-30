@@ -28,6 +28,7 @@ const KEY = 'quete-dakwa:benskin';
 const DAY = 360;          // s réelles : de 6 h à 18 h
 const OWED = 2000;        // F CFA versés chaque soir au propriétaire de la moto
 const FUEL = 0.25;        // F CFA d'essence par mètre
+const BIKE_RADIUS = .43;
 const BIKE_OFFSETS = [-.61, 0, .61];
 const REACH = 4, STOPPED = 1.2;
 const SLOW = 3.5;        // m/s : en dessous, un nid-de-poule passe sans secousse
@@ -53,12 +54,32 @@ function roadside(district: District, walk: Awaited<ReturnType<typeof createWalk
     for (let i = 1; i < road.coords.length; i++) {
       const [ax, ay] = road.coords[i - 1], [bx, by] = road.coords[i];
       const length = Math.hypot(bx - ax, by - ay);
+      if (length <= 6) continue;
+      const tx = (bx - ax) / length, tz = (ay - by) / length;
       for (let d = 6; d < length; d += 12) {
         for (const side of [-1, 1]) {
-          const off = side * (road.width / 2 + 0.5);
-          const x = ax + (bx - ax) * d / length - (by - ay) / length * off;
-          const z = -(ay + (by - ay) * d / length + (bx - ax) / length * off);
-          if (Math.hypot(x, z) < 190 && !walk.blocked(x, z)) spots.push({ position: new THREE.Vector3(x, walk.ground(x, z), z), name: road.name ?? '' });
+          const nx = tz * side, nz = -tx * side;
+          const off = road.width / 2 + .5;
+          const x = ax + tx * d + nx * off, z = -ay + tz * d + nz * off;
+          if (Math.hypot(x, z) >= 190 || !walk.collision.clearFixed({ x, z }, .4)) continue;
+
+          // Réserver un arrêt côté chaussée et une approche dans l'axe de la rue.
+          const inset = .5 + Math.min(1.25, road.width / 2);
+          const stopX = x - nx * inset, stopZ = z - nz * inset;
+          const clear = (offset: number) => {
+            const px = stopX + tx * offset, pz = stopZ + tz * offset;
+            // Enveloppe de la moto, avec marge entre les échantillons espacés de 50 cm.
+            return walk.collision.clearFixed({ x: px, z: pz }, BIKE_RADIUS + BIKE_OFFSETS[2] + .4)
+              && !walk.blocked(px + nx * .65, pz + nz * .65)
+              && !walk.blocked(px - nx * .65, pz - nz * .65);
+          };
+          if (!clear(0)) continue;
+          const approach = (direction: number) => {
+            for (let step = .5; step <= 4; step += .5) if (!clear(step * direction)) return false;
+            return true;
+          };
+          if (!approach(-1) && (d + 4 > length || !approach(1))) continue;
+          spots.push({ position: new THREE.Vector3(x, walk.ground(x, z), z), name: road.name ?? '' });
         }
       }
     }
@@ -74,8 +95,8 @@ export function createShift(
   // destinations : le bord de rue le plus proche d'un lieu nommé
   const places: Spot[] = district.pois.filter((p) => p.name).flatMap((p) => {
     const at = new THREE.Vector3(p.x, 0, -p.y);
-    const near = spots.reduce((a, b) => (b.position.distanceTo(at) < a.position.distanceTo(at) ? b : a));
-    return near.position.distanceTo(at) < 30 ? [{ position: near.position, name: p.name! }] : [];
+    const near = spots.reduce<Spot | undefined>((a, b) => (!a || b.position.distanceTo(at) < a.position.distanceTo(at) ? b : a), undefined);
+    return near && near.position.distanceTo(at) < 30 ? [{ position: near.position, name: p.name! }] : [];
   });
 
   const object = new THREE.Group();
@@ -280,7 +301,7 @@ export function createShift(
     const step = { x: -Math.sin(heading + turn / 2) * motion.distance, z: -Math.cos(heading + turn / 2) * motion.distance };
     heading += turn;
     const p = bike.position;
-    const result = walk.collision.move(p, step, { radius: .43, offsets: BIKE_OFFSETS, yaw: heading }, dt);
+    const result = walk.collision.move(p, step, { radius: BIKE_RADIUS, offsets: BIKE_OFFSETS, yaw: heading }, dt);
     if (result.impact && !result.recovered && dt > 0) {
       hit(result.impact / dt);
       speed *= Math.min(1, result.travel / Math.max(.001, Math.abs(motion.distance)));

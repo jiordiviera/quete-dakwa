@@ -107,5 +107,5 @@ export function createStreetCollision(blocked: Blocked, walkers: ReturnType<type
     return result;
   }
   const reset = () => { pinnedFor = 0; };
-  return { move, update, addPerson, addVehicle, reset };
+  return { move, update, addPerson, addVehicle, reset, clearFixed: world.clearFixed };
 }

@@ -73,6 +73,14 @@ function grid() {
 export function createCollisionWorld(blocked: Blocked) {
   const fixed = grid(), moving = grid();
   let maxTravel = 0;
+  function clearFixed(point: Point2, radius: number) {
+    if (blocked(point.x, point.z)) return false;
+    const bodies = new Set<Body>();
+    fixed.query(point.x - radius, point.z - radius, point.x + radius, point.z + radius, bodies);
+    for (const body of bodies) if (overlap(point, radius, body.to, body)) return false;
+    return true;
+  }
+
   function indexMoving(bodies: Iterable<Body>) {
     moving.clear();
     maxTravel = 0;
@@ -205,5 +213,5 @@ export function createCollisionWorld(blocked: Blocked) {
     }
     return { position: p, travel: recovered ? 0 : travel, impact, recovered, pinned, candidates: candidates.size };
   }
-  return { add: fixed.insert, indexMoving, move };
+  return { add: fixed.insert, clearFixed, indexMoving, move };
 }
