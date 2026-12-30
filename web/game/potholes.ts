@@ -1,63 +1,105 @@
-// Nids-de-poule de la journée de benskineur. Positions ARTISTIC, tirées d'une graine fixe :
-// les mêmes trous d'une partie à l'autre, pour qu'on apprenne à les éviter.
 import * as THREE from 'three';
+import { BIKE_MAX, type Point2 } from './movement.ts';
 
-export type Pothole = { x: number; z: number; radius: number };
 type Road = { width: number; coords: [number, number][] };
+type Surface = {
+  ground(x: number, z: number): number;
+  collision: { clearFixed(point: Point2, radius: number): boolean };
+};
+export type Pothole = Point2 & { radius: number; turn: number };
+const ASPECT = .76;
+const RIM = 1.24;
+const SAFE = 3.5;
 
-const EVERY = 28;   // m de rue entre deux tirages
-const CHANCE = 0.6;
+/** Intensité continue au-dessus de 12,6 km/h. */
+export function roughness(speed: number, radius: number) {
+  return Math.min(1, Math.max(0, (Math.abs(speed) - SAFE) / (BIKE_MAX - SAFE))) * radius;
+}
 
-export function createPotholes(
-  roads: Road[], walk: { blocked(x: number, z: number): boolean; ground(x: number, z: number): number },
-  clear: { x: number; z: number },
-) {
+/** Entrée dans l'ellipse ouverte. Un départ dans le creux ne redéclenche rien. */
+export function enters(h: Pothole, a: Point2, b: Point2) {
+  const c = Math.cos(h.turn), s = Math.sin(h.turn);
+  const x = c * (a.x - h.x) - s * (a.z - h.z);
+  const z = (s * (a.x - h.x) + c * (a.z - h.z)) / ASPECT;
+  const dx = c * (b.x - a.x) - s * (b.z - a.z);
+  const dz = (s * (b.x - a.x) + c * (b.z - a.z)) / ASPECT;
+  const rr = h.radius ** 2, length2 = dx * dx + dz * dz;
+  if (!length2 || x*x + z*z < rr) return false;
+  const t = Math.max(0, Math.min(1, -(x*dx + z*dz) / length2));
+  return (x + t*dx)**2 + (z + t*dz)**2 < rr;
+}
+
+export function placeHoles(roads: Road[], walk: Surface, start: Point2, stops: readonly Point2[]) {
   let seed = 7;
-  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const holes: (Pothole & { y: number; turn: number })[] = [];
+  const random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  const holes: Pothole[] = [];
   for (const road of roads) {
-    let next = EVERY * random();
+    let next = 7 * random();
     for (let i = 1; i < road.coords.length; i++) {
       const [ax, ay] = road.coords[i - 1], [bx, by] = road.coords[i];
       const length = Math.hypot(bx - ax, by - ay);
-      for (; next < length; next += EVERY * (0.6 + random() * 0.8)) {
-        const keep = random() < CHANCE, radius = 0.55 + random() * 0.45;
-        const off = (random() * 2 - 1) * Math.max(0, road.width / 2 - radius - 0.3), turn = random() * Math.PI;
-        const x = ax + (bx - ax) * next / length - (by - ay) / length * off;
-        const z = -(ay + (by - ay) * next / length + (bx - ax) / length * off);
-        if (!keep || Math.hypot(x, z) > 200 || Math.hypot(x - clear.x, z - clear.z) < 15 || walk.blocked(x, z)) continue;
-        if (walk.ground(x, z) > 0.05 || holes.some((h) => Math.hypot(h.x - x, h.z - z) < 4)) continue;
-        holes.push({ x, z, y: walk.ground(x, z), radius, turn });
+      for (; next < length; next += 7 * (.6 + random() * .8)) {
+        const keep = random() < .6, radius = .55 + random() * .45, margin = radius * RIM;
+        const off = (random()*2 - 1) * Math.max(0, road.width/2 - margin - .45);
+        const turn = random() * Math.PI;
+        if (!keep || road.width < 2*margin + 1.5 || Math.min(next, length-next) < margin) continue;
+        const x = ax + ((bx-ax)*next - (by-ay)*off) / length;
+        const z = -ay - ((by-ay)*next + (bx-ax)*off) / length;
+        const near = (p: Point2, gap: number) => Math.hypot(x-p.x, z-p.z) < margin + gap;
+        if (Math.hypot(x,z) > 200 || near(start,15) || stops.some(p => near(p,3.4))
+          || holes.some(p => near(p,12)) || !walk.collision.clearFixed({x,z}, margin)) continue;
+        let clear = walk.ground(x,z) === 0;
+        for (let j = 0; clear && j < 12; j++) {
+          const a = j*Math.PI/6, px = x + margin*Math.cos(a), pz = z + margin*Math.sin(a);
+          clear = walk.ground(px,pz) === 0 && walk.collision.clearFixed({x:px,z:pz},0);
+        }
+        if (clear) holes.push({ x, z, turn, radius });
       }
       next -= length;
     }
   }
+  return holes;
+}
 
-  // contour irrégulier : un cercle dont chaque sommet est un peu rentré ou sorti
-  const blob = () => {
-    const shape = new THREE.CircleGeometry(1, 11).rotateX(-Math.PI / 2);
-    const at = shape.getAttribute('position');
-    for (let i = 1; i < at.count; i++) {
-      const k = i === at.count - 1 ? 1 : i, wobble = 1 + 0.22 * Math.sin(k * 2.7) * Math.cos(k * 1.3);
-      at.setXYZ(i, at.getX(i) * wobble, 0, at.getZ(i) * wobble);
+// Lèvre ébréchée, paroi inclinée et fond décentré, au-dessus du maillage routier.
+function crater() {
+  const vertices: number[] = [], colors: number[] = [], indices: number[] = [];
+  const count = 18;
+  for (const [ring, height, tint] of [[1.15,.016,0x645c54],[.99,.052,0x978477],[.66,.018,0x443930],[.12,.014,0x292621]]) {
+    for (let i = 0; i < count; i++) {
+      const a = i * 2*Math.PI/count, k = ring * (1 + .07*Math.sin(i*2.7));
+      vertices.push(Math.cos(a)*k + (1-ring)*.12,height,Math.sin(a)*k*ASPECT);
+      const color = new THREE.Color(tint).multiplyScalar(.82 + .18*Math.cos(a+.6) + .09*Math.sin(i*7));
+      colors.push(color.r,color.g,color.b);
     }
-    return shape;
-  };
-  const object = new THREE.Group();
-  const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), matrix = new THREE.Matrix4();
-  // bord de latérite, puis fond sombre par-dessus
-  for (const [color, scale, lift] of [['#9a6b4a', 1.3, 0.02], ['#2b1f19', 0.95, 0.03]] as const) {
-    const mesh = new THREE.InstancedMesh(blob(), new THREE.MeshLambertMaterial({ color, polygonOffset: true, polygonOffsetFactor: -2 }), holes.length);
-    holes.forEach((h, i) => {
-      turn.setFromAxisAngle(up, h.turn);
-      matrix.compose(new THREE.Vector3(h.x, h.y + lift, h.z), turn, new THREE.Vector3(h.radius * scale, 1, h.radius * scale * 0.75));
-      mesh.setMatrixAt(i, matrix);
-    });
-    mesh.receiveShadow = true;
-    object.add(mesh);
   }
+  for (let i=0; i<count; i++) {
+    for (let row=0; row<3; row++) {
+      const a=row*count+i, b=row*count+(i+1)%count;
+      indices.push(a,a+count,b,b,a+count,b+count);
+    }
+    if (i>0 && i<count-1) indices.push(3*count,3*count+i+1,3*count+i);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
-  /** Le trou sous le point donné, s'il y en a un. */
-  const at = (x: number, z: number): Pothole | undefined => holes.find((h) => Math.hypot(h.x - x, h.z - z) < h.radius);
-  return { object, at };
+export function createPotholes(roads: Road[], walk: Surface, start: Point2, stops: readonly Point2[]) {
+  const holes = placeHoles(roads,walk,start,stops);
+  const object = new THREE.InstancedMesh(crater(),new THREE.MeshLambertMaterial({vertexColors:true}),holes.length);
+  const pose = new THREE.Object3D();
+  holes.forEach((h,i) => {
+    pose.position.set(h.x,0,h.z);
+    pose.rotation.y=h.turn;
+    pose.scale.set(h.radius,1,h.radius);
+    pose.updateMatrix();
+    object.setMatrixAt(i,pose.matrix);
+  });
+  object.receiveShadow=true;
+  const crossing = (a: Point2,b: Point2) => holes.find(h => enters(h,a,b));
+  return { object, crossing };
 }

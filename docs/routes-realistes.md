@@ -1,0 +1,11 @@
+# Quête d’Akwa — routes et risques de circulation
+
+Les nids-de-poule sont des obstacles de conduite, pas une simple texture. Le relief visible est une géométrie instanciée avec un bord irrégulier, une paroi et un fond plus sombre, superposée à la chaussée (pas une excavation physique du maillage du terrain). Placement artistique déterministe, à distance du départ, des arrêts et des obstacles fixes, bord de chaussée vérifié.
+
+Le calcul de collision fournit les points successifs réellement parcourus, sans créditer les récupérations entre véhicules. Un passage au-dessus de 3,5 m/s (~12,6 km/h) déclenche une secousse et une perte progressive de vitesse ; un passager ordinaire perd du confort proportionnellement. Au pas ou en contournant le trou, aucune pénalité ; ne pas relancer le choc lorsqu'on reste dedans. La tournée commerçant conserve son prix annoncé et le passager réagit à un choc. L'avertissement dans le HUD regarde la trajectoire dans la direction de déplacement ; les détours restent possibles.
+
+Les collisions de la PR #35 couvrent voitures en circulation et stationnées, piétons animés, obstacles fixes usuels. Ce lot ajoute les personnages immobiles, assis et porteurs (`CHR_stand`, `CHR_sit`, `CHR_carry`) à partir des positions des modèles, sans allonger la liste des corps mobiles. Les collisions restent des proxys 2D (pas une simulation intégrale de squelette ou de dommages). Les petits débris décoratifs ne bloquent pas le trajet ; les véhicules PNJ ne se percutent pas encore de manière autonome.
+
+Tests : géométrie de franchissement, bord de trou évité, vitesse basse/haute, implantation reproductible et éloignement des arrêts, balayage du parcours le long d'un mur, blocage/recul des PNJ immobiles. À valider dans le vrai quartier : passage lent/rapide/évité, parcours complet du comptoir (les deux branches), périphériques/téléphone physique, performance GPU. Le test simulé n'est pas une preuve de performance ou d'un parcours complet réussi.
+
+Chantiers suivants : #37 accidents et conséquences, circulation plus vivante, signalisation et repères, mini-carte, chaussées et façades réalistes, pluie et adhérence. Référence d'ambiance : Teranga RP (Dakar), https://x.com/seydinaof/status/2138238869304709198 ; identité, modèles et sons propres à Douala/Akwa.
