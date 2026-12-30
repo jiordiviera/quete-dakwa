@@ -56,7 +56,7 @@ test('gaz et frein, négociation, pourboire et bilan sur une rue de test', (t) =
 
   step();
   driveUpTo(8);
-  assert.equal(dialogue.choices.length, 3);
+  assert.equal(dialogue.choices.length, 4);
   const price = Number(dialogue.choices[0].match(/\d+/)[0]);
   send('quete:choix', 0);
   step();

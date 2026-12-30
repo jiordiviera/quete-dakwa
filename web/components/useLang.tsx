@@ -1,5 +1,6 @@
 "use client";
 
+import { SegmentedControl } from "./trelund/segmented-control";
 import { useEffect, useSyncExternalStore } from "react";
 import { getLang, setLang, watchLang, type Lang } from "@/game/lang";
 
@@ -13,13 +14,7 @@ export function useLang() {
 export function LangSwitch({ className = "" }: { className?: string }) {
   const { lang } = useLang();
   return (
-    <div role="group" aria-label="Langue / Language" className={`flex gap-1 rounded-xl bg-asphalte/70 p-1 font-titre text-sm font-bold ${className}`}>
-      {(["fr", "en"] as const).map((code) => (
-        <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}
-          className={`cursor-pointer rounded-lg px-2.5 py-1 uppercase ${lang === code ? "bg-taxi text-asphalte" : "text-white/80 hover:bg-white/10"}`}>
-          {code}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl aria-label="Langue / Language" className={className} value={lang} onChange={setLang} size="sm"
+      options={[{ value: "fr", label: "FR" }, { value: "en", label: "EN" }]} />
   );
 }

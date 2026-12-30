@@ -33,6 +33,26 @@ function inside(shapes: ReturnType<typeof shape>[], x: number, y: number) {
   });
 }
 
+// Indexer les bornes, puis conserver le test géométrique précis au sein de la case.
+function planarIndex<T>(entries: { box: THREE.Box2; value: T }[]) {
+  const size = 16;
+  const cells = new Map<number, T[]>();
+  const empty: T[] = [];
+  const cell = (value: number) => Math.floor(value / size);
+  const key = (x: number, y: number) => 1024 * x + y;
+  for (const { box, value } of entries) {
+    for (let x = cell(box.min.x); x <= cell(box.max.x); x++) {
+      for (let y = cell(box.min.y); y <= cell(box.max.y); y++) {
+        const id = key(x, y);
+        const bucket = cells.get(id);
+        if (bucket) bucket.push(value);
+        else cells.set(id, [value]);
+      }
+    }
+  }
+  return (x: number, y: number) => cells.get(key(cell(x), cell(y))) ?? empty;
+}
+
 // Recherche courte au chargement d'une sauvegarde recouverte par un accessoire de mission.
 export function exitStreetProp(x:number,z:number,blocked:Blocked) {
   for (let r=.15;r<=1.50;r+=.15) for(let i=0;i<16;i++){
@@ -46,13 +66,20 @@ export async function createWalk(
   crowd: ReturnType<typeof createCrowd>, camera: THREE.PerspectiveCamera, controls: OrbitControls,
   dom: HTMLElement, spawn: Save, signal: AbortSignal, data: District, districtModel?: THREE.Object3D,
 ) {
-  const buildings = data.buildings.map(shape), sidewalks = data.sidewalk.map(shape);
-  const walls = data.lines.filter((l) => l.kind === 'wall').flatMap((l) => l.coords.slice(1).map((b, i) =>
-    new THREE.Line3(new THREE.Vector3(l.coords[i][0], 0, -l.coords[i][1]), new THREE.Vector3(b[0], 0, -b[1]))));
+  const buildings = planarIndex(data.buildings.map((polygon) => {
+    const value = shape(polygon);
+    return { box: value.box, value };
+  }));
+  const sidewalks = data.sidewalk.map(shape);
+  const walls = planarIndex(data.lines.filter((l) => l.kind === 'wall').flatMap((l) => l.coords.slice(1).map((b, i) => {
+    const a = l.coords[i];
+    const box = new THREE.Box2().setFromPoints([new THREE.Vector2(a[0], -a[1]), new THREE.Vector2(b[0], -b[1])]).expandByScalar(RADIUS);
+    return { box, value: new THREE.Line3(new THREE.Vector3(a[0], 0, -a[1]), new THREE.Vector3(b[0], 0, -b[1])) };
+  })));
   const point = new THREE.Vector3(), nearest = new THREE.Vector3();
-  const atWall: Blocked = (x, z) => walls.some((w) => w.closestPointToPoint(point.set(x, 0, z), true, nearest).distanceTo(point) < RADIUS);
-  const nearBuilding = (x: number, z: number, r: number) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]]
-    .some(([dx, dz]) => inside(buildings, x + dx, -(z + dz)));
+  const atWall: Blocked = (x, z) => walls(x, z).some((w) => w.closestPointToPoint(point.set(x, 0, z), true, nearest).distanceTo(point) < RADIUS);
+  const nearBuilding = (x: number, z: number, r: number) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7]]
+    .some(([dx, dz]) => inside(buildings(x + dx, -(z + dz)), x + dx, -(z + dz)));
   const streetObstacles: THREE.Box2[] = [];
   const propCollides = (x:number,z:number) => streetObstacles.some(b=>x>b.min.x-RADIUS&&x<b.max.x+RADIUS&&z>b.min.y-RADIUS&&z<b.max.y+RADIUS);
   const blocked: Blocked = (x, z) => propCollides(x,z) || Math.abs(x) > HALF || Math.abs(z) > HALF || atWall(x, z) || nearBuilding(x, z, FRONT);

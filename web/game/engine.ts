@@ -32,7 +32,7 @@ export type GameEvents = {
 const START = { x: 80, z: -118.5, yaw: Math.PI * 0.75 };
 
 /** Monte le jeu dans `container` et renvoie la fonction qui le démonte. */
-export function createGame(container: HTMLElement, events: GameEvents, benskin = false, quality: Quality = 'auto') {
+export function createGame(container: HTMLElement, events: GameEvents, benskin = false, quality: Quality = 'auto', long = false) {
   const abort = new AbortController();
   const { signal } = abort;
   const params = new URLSearchParams(location.search);
@@ -180,13 +180,14 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     const traffic = createTraffic(gltf.scene, district.roads, opt.refresh, () => { horn.currentTime = 0; horn.play().catch(() => {}); });
     signal.addEventListener('abort', () => horn.pause());
     if (signal.aborted) return;
-    const shift = benskin && moto && loaded ? createShift(characters, moto, loaded, district, walk, camera, events, signal) : null;
-    if (benskin && !shift) throw new Error('Modèle de moto indisponible');
-    if (shift) {
+    if (benskin) {
+      // Désactiver la caméra de marche avant que la moto cadre la rue.
       walk.setActive(false);
       controls.enabled = false;
       crowd.player(new THREE.Vector3(0, -100, 0), 0, 0, 0);   // pas de personnage à pied
     }
+    const shift = benskin && moto && loaded ? createShift(characters, moto, loaded, district, walk, camera, events, signal, long) : null;
+    if (benskin && !shift) throw new Error('Modèle de moto indisponible');
     scene.add(opt.object, crowd.object, talk?.object ?? shift!.object);
     // ?stats : images par seconde et triangles, pour mesurer
     const stats = new URLSearchParams(location.search).has('stats') ? { frames: 0, traffic: 0, update: 0, draw: 0, since: performance.now() } : null;
