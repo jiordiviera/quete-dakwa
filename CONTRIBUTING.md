@@ -53,5 +53,13 @@ Utile seulement pour changer le décor ou les personnages : voir le [README](REA
 Les fichiers binaires alourdissent le dépôt : ne les versionnez que si le changement le demande.
 
 ## Licence
-Le dépôt n'a pas encore de licence ([ticket 20](https://github.com/jiordiviera/quete-dakwa/issues/20)).
-Données cartographiques © les contributeurs d'OpenStreetMap (ODbL).
+Le code du jeu est sous licence MIT : voir [LICENSE](LICENSE). En contribuant au code, vous acceptez qu'il soit publié
+sous cette licence.
+
+La licence MIT ne couvre pas :
+- les données OpenStreetMap et les données qui en sont dérivées (`data/`, `game/assets/akwa_navdata.json`, tracé des
+  rues et emprises des bâtiments des modèles de la ville), qui restent sous
+  [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'OpenStreetMap ;
+- les sons générés avec ElevenLabs (`audio/`), qui restent soumis aux conditions d'ElevenLabs ;
+- les fichiers venus d'ailleurs (bibliothèques, décodeur Draco, polices Baloo 2 et Nunito), qui gardent leurs
+  propres licences.

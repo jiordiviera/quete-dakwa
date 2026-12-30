@@ -14,7 +14,14 @@ blender -b --python-exit-code 1 --python blender/scripts/build_akwa.py
 - `renders/previews/` : OVERVIEW, STREET, INTERSECTION, AXIS, AERIAL
 - `data/geojson/`, `game/assets/akwa_navdata.json`, `docs/`, `audio/scripts/catalogue.json`
 
-Données cartographiques © les contributeurs d'OpenStreetMap (ODbL).
+## Licence
+Le code du jeu est sous licence MIT : voir [LICENSE](LICENSE). La licence MIT ne couvre pas :
+- les données OpenStreetMap et les données qui en sont dérivées (`data/`, `game/assets/akwa_navdata.json`, tracé des
+  rues et emprises des bâtiments des modèles de la ville), qui restent sous
+  [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © les contributeurs d'OpenStreetMap ;
+- les sons générés avec ElevenLabs (`audio/`), qui restent soumis aux conditions d'ElevenLabs ;
+- les fichiers venus d'ailleurs (bibliothèques, décodeur Draco, polices Baloo 2 et Nunito), qui gardent leurs
+  propres licences.
 
 ## Contribuer
 Voir [CONTRIBUTING.md](CONTRIBUTING.md).
