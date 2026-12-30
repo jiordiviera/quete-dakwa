@@ -1,7 +1,27 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --police-texte: "Barlow", system-ui, sans-serif;
+  --accent-200: #F7E5AC;
+  --accent-300: #F1D477;
+  --accent-400: #EDC44B;
+  --accent-500: #E8B92E;
+  --accent-600: #E8B92E;
+  --accent-700: #BD8F1D;
+  --accent-900: #6C4711;
+  --police-titre: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+}
 
 @theme inline {
   --font-sans: var(--police-texte), ui-sans-serif, system-ui, sans-serif;
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-900: var(--accent-900);
   --font-titre: var(--police-titre), var(--police-texte), sans-serif;
 }
 
@@ -23,8 +43,8 @@
 /* Charte de la page d'accueil, reprise dans le jeu : boutons jaunes à ombre terre cuite,
    pastilles vert tropical, panneaux asphalte, touches de clavier. */
 @layer components {
-  .panneau { @apply rounded-2xl border border-white/15 bg-asphalte/90 shadow-xl; }
-  .bouton { @apply rounded-xl bg-taxi px-4 py-2.5 font-titre font-bold text-asphalte shadow-[0_5px_0_var(--color-terre)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-1 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white; }
-  .pastille { @apply inline-block rounded-full bg-tropical px-3 py-1 font-titre text-xs font-semibold tracking-widest text-white uppercase; }
+  .panneau { @apply rounded-md border border-white/15 bg-asphalte/95 shadow-xl; }
+  .bouton { @apply rounded-md bg-taxi px-4 py-2.5 font-titre text-[17px] font-bold tracking-wide text-asphalte shadow-[0_3px_0_var(--color-terre)] transition hover:-translate-y-0.5 hover:brightness-110 active:translate-y-1 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white; }
+  .pastille { @apply inline-block rounded-sm bg-tropical px-3 py-1 font-titre text-sm font-bold tracking-widest text-white uppercase; }
   .touche { @apply rounded border border-white/40 bg-white/10 px-2 py-0.5 font-sans text-xs font-semibold; }
 }

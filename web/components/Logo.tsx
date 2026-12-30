@@ -1,4 +1,4 @@
-// Logo original : « AKWA » dessiné en tracés, « QUÊTE D' » en Baloo 2. Le losange du premier A reprend le repère de quête du jeu.
+// Logo original : « AKWA » dessiné en tracés, « QUÊTE D' » en Barlow Condensed. Le losange du premier A reprend le repère de quête du jeu.
 const A = "M0 100 30 0H56L86 100H62L57 80H29L24 100ZM43 30 54 50 43 66 32 50Z";
 const K = "M0 0H24V38L48 0H76L47 46 78 100H50L31 64 24 74V100H0Z";
 const W = "M0 0H24L33 64 47 0H69L83 64 92 0H116L98 100H72L58 42 44 100H18Z";
