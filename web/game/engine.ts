@@ -8,13 +8,14 @@ import { createCrowd, loadCharacters } from './crowd';
 import { createInteractions, type Dialogue } from './interact';
 import { t, watchLang } from './lang';
 import { pairSilhouettes } from './lod';
-import { createMission, type Hud } from './mission';
+import { createMission, WATER, SELLER, type Hud } from './mission';
 import { optimize } from './optimize';
 import { loadSave, writeSave } from './save';
 import { createTraffic } from './traffic';
 import { morningSky, paintDistrict } from './streetArt';
 import { decorObstacles, furnishMission } from './missionProps';
 import { createWalk } from './walk';
+import { loadHeroStreet, replaceHeroBuildings } from './heroStreet';
 import { renderProfile, reduceBudget, sceneProfile, viewRange, reduceSceneDetail, recoverSceneDetail, recoverBudget, isGameplaySample, type SceneDetail, type Quality, type RenderBudget } from './quality';
 import { classifyStartupError, type StartupFailure } from './startup';
 
@@ -37,6 +38,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const { signal } = abort;
   const params = new URLSearchParams(location.search);
   const realistic = quality !== 'light' && params.get('look') !== 'original';
+  const heroStreet = realistic && params.get('look') !== 'materials';
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const preferredDetail: SceneDetail = quality === 'light' ? 'light' : 'normal';
   let detail: SceneDetail = preferredDetail;
@@ -63,6 +65,16 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const sky = morningSky(realistic);
   scene.background = sky;
   signal.addEventListener('abort', () => sky.dispose(), {once:true});
+  // The actual Colab-baked equirectangular image replaces the flat gradient
+  // in the prototype only; failure preserves the original lightweight sky.
+  if (heroStreet) new THREE.TextureLoader().load('/art/coastal-sky.jpg', (texture) => {
+    if (signal.aborted) { texture.dispose(); return; }
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    scene.background = texture;
+    signal.addEventListener('abort', () => texture.dispose(), {once:true});
+  }, undefined, () => { /* Keep gradient fallback. */ });
+
   const fog = new THREE.Fog(realistic ? '#c6d6d7' : '#ebcfa9', Math.min(165, profile.viewDistance * 0.4), profile.viewDistance);
   scene.fog = fog;   // brume : même teinte que le ciel
   scene.add(new THREE.HemisphereLight(realistic ? '#dcefff' : '#d9ebf5', realistic ? '#aa957c' : '#b6a08b', realistic ? 1.65 : 1.86));
@@ -99,7 +111,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const loader = new GLTFLoader().setDRACOLoader(draco);
 
   async function start() {
-    const [gltf, characters, silhouettes, district, missionAssets] = await Promise.all([
+    const [gltf, characters, silhouettes, district, missionAssets, upgrade] = await Promise.all([
       // le quartier est le gros fichier : il fait avancer la barre jusqu'à 80 %
       loader.loadAsync('/assets/quartier.glb', (e) => { if (!signal.aborted) events.onProgress(0.8 * Math.min(1, e.loaded / (e.total || 19.3e6)), t('Téléchargement du quartier', 'Downloading the district')); }),
       loadCharacters(loader, '/assets/characters/', signal),
@@ -110,13 +122,15 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
         return response.json();
       }),
       benskin ? Promise.resolve(null) : loader.loadAsync('/art/mission-props.glb').catch(() => null),
+      loadHeroStreet(loader, heroStreet),
     ]);
     if (signal.aborted) return;
     events.onProgress(0.84, t('Installation des habitants', 'Moving in the residents'));
     await new Promise((resolve) => setTimeout(resolve, 60));   // laisse la barre s'afficher avant le calcul
     if (signal.aborted) return;
+    const heroBuildingsLoaded = replaceHeroBuildings(gltf.scene, upgrade.street);
     gltf.scene.updateMatrixWorld(true);
-    const groundHero = paintDistrict(gltf.scene, signal, realistic);
+    const groundHero = paintDistrict(gltf.scene, signal, realistic, heroBuildingsLoaded);
     // sol et façades vus de biais : filtrage anisotrope, sinon les textures bavent au loin
     gltf.scene.traverse((o) => {
       for (const m of [(o as THREE.Mesh).material ?? []].flat()) {
@@ -125,7 +139,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       }
     });
     const pairs = pairSilhouettes(gltf, silhouettes);   // avant que la foule ne retire les passants
-    const crowd = createCrowd(gltf.scene, characters, profile);
+    const crowd = createCrowd(gltf.scene, characters, profile, upgrade.player);
     // modèles _00 et _03 : avec un passager (blender/generators/vehicles.py) ; _05, même rouge, est seul
     const bike = (variant: string) => gltf.scene.children.find((o) => o.name.startsWith(`VEH_mototaxi_${variant}`))?.clone();
     const moto = bike('05'), loaded = bike('00');
@@ -137,7 +151,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     // journée de benskineur : ni mission ni marche, on conduit (walk ne sert que pour les collisions)
     let arrive = () => {};
     const mission = createMission(events.onHud, () => arrive());
-    const talk = benskin ? null : await createInteractions(characters, walk, events.onDialogue, signal, mission, moto);
+    const talk = benskin ? null : await createInteractions(characters, walk, events.onDialogue, signal, mission, moto, { [WATER]: upgrade.water, [SELLER]: upgrade.plantain });
     if (signal.aborted) return;
     arrive = () => {   // course en benskin : on descend à côté du client
       const client = talk?.where(mission.target());

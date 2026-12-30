@@ -2,11 +2,12 @@
 // not the camera. No extra district meshes, rays, post-processing or render targets.
 import * as THREE from 'three';
 import { dressShops } from './shopfront';
+import { HERO_BUILDINGS } from './heroStreet';
 
 type Finish = 'mineral' | 'pavement' | 'plaster' | 'soil' | 'glazing' | 'mark';
 const finishes: Record<string, Finish> = {
   MAT_asphalt: 'mineral', MAT_sidewalk: 'pavement', MAT_ground: 'soil', MAT_wall: 'plaster',
-  MAT_glass: 'glazing', MAT_glass_modern: 'glazing', MAT_paint: 'mark',
+  MAT_glass: 'glazing', MAT_glass_modern: 'glazing', MAT_hero_glass: 'glazing', MAT_paint: 'mark',
 };
 
 // Gradated air to keep the horizon legible instead of a solid grey ceiling.
@@ -28,8 +29,8 @@ export function morningSky(realistic = false) {
   return sky;
 }
 
-export function paintDistrict(root: THREE.Object3D, signal: AbortSignal, realistic = false) {
-  dressShops(root, signal);
+export function paintDistrict(root: THREE.Object3D, signal: AbortSignal, realistic = false, heroStreet = false) {
+  dressShops(root, signal, heroStreet ? new Set(HERO_BUILDINGS) : undefined);
   const interiors = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
   root.traverse(o => {
     const mesh=o as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;

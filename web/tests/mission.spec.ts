@@ -44,12 +44,15 @@ test('le rendu réaliste se compile et charge la texture GPU dans le quartier jo
   page.on('console', m => {
     if (m.type() === 'error' && /shader|THREE\.WebGLProgram/i.test(m.text())) errors.push(m.text());
   });
-  const texture = page.waitForResponse(r => r.url().endsWith('/art/street-grain-realism.png') && r.ok());
+  const files = ['street-grain-realism.png','coastal-sky.jpg','hero-street.glb','char-street-joueur.glb','char-street-eau.glb','char-street-plantain.glb'];
+  const textures = Promise.all(files.map(name=>page.waitForResponse(r=>r.url().endsWith('/art/'+name)&&r.ok(),{timeout:100_000})));
+
   await page.goto('/jouer/?quality=auto&look=realism&ombres=0&lang=fr&fige');
   await expect(page.getByText('Mission 1/3', {exact:true})).toBeVisible({timeout:100_000});
-  await texture;
+  await textures;
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.getByRole('progressbar')).toHaveCount(0);
   await page.keyboard.press('KeyW');
+  await expect(page.getByText('Mission 1/3', {exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });

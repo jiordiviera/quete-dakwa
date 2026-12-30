@@ -46,6 +46,7 @@ export async function createInteractions(
   characters: GLTF[], walk: Awaited<ReturnType<typeof createWalk>>,
   onDialogue: (dialogue: Dialogue | null) => void, signal: AbortSignal,
   mission: ReturnType<typeof createMission>, moto: THREE.Object3D | undefined,
+  roleModels: Record<string, GLTF | null> = {},
 ) {
   const catalogue = await (await fetch(ROOT + 'scripts/catalogue.json', { signal })).json();
   const sounds = new Map(([...catalogue.dialogue, ...catalogue.sfx] as Sound[]).map((s) => [s.id, s]));
@@ -64,7 +65,7 @@ export async function createInteractions(
       root = moto ? moto.clone() : new THREE.Group();
       root.userData = {};
     } else {
-      const gltf = characters[spec.model % characters.length];
+      const gltf = roleModels[spec.role] ?? characters[spec.model % characters.length];
       root = cloneSkeleton(gltf.scene);
       mixer = new THREE.AnimationMixer(root);
       const idle = mixer.clipAction(gltf.animations.find((c) => c.name === 'idle')!);

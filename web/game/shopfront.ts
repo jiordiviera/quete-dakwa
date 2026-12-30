@@ -39,7 +39,7 @@ export function cartonUV(geo: THREE.BufferGeometry) {
   return true;
 }
 
-export function dressShops(root: THREE.Object3D, signal: AbortSignal) {
+export function dressShops(root: THREE.Object3D, signal: AbortSignal, heroBuildings: ReadonlySet<string> = new Set()) {
   const canvas = document.createElement('canvas');
   canvas.width=512; canvas.height=256;
   const ctx=canvas.getContext('2d');
@@ -67,12 +67,67 @@ export function dressShops(root: THREE.Object3D, signal: AbortSignal) {
   });
   const atlas=new THREE.CanvasTexture(canvas); atlas.colorSpace=THREE.SRGBColorSpace;
   const material = new THREE.MeshStandardMaterial({name:'Akwa printed shop packages', map:atlas,roughness:.83});
+  // A second original, higher-resolution atlas is used on the test street
+  // only: diverse shelf products, no copied commercial trademarks.
+  const retail = document.createElement('canvas');
+  retail.width=1024; retail.height=512;
+  const rctx=retail.getContext('2d');
+  const products=[
+    ['#ad5034','#f2d4a0','#4f2c23','CAFÉ','TORRÉFIÉ','bean'],
+    ['#315c50','#eadbc0','#234737','THÉ','DU MATIN','leaf'],
+    ['#6b392c','#e5bc7b','#f4e4cb','CACAO','EN POUDRE','bean'],
+    ['#2d617d','#e3edf0','#194761','SAVON','DOUCEUR','soap'],
+    ['#c39b39','#f7e4b7','#6a3728','ÉPICES','MÉLANGE','leaf'],
+    ['#a44030','#f1e7cc','#63432b','RIZ','GRAINS LONGS','grain'],
+    ['#415d83','#f2ddad','#263c62','BISCUITS','CROQUANTS','grain'],
+    ['#b09570','#cdb18a','#856749','','','plain'],
+  ];
+  if(rctx) products.forEach(([base,paper,ink,word,sub,kind],i)=>{
+    const x=(i%4)*256,y=Math.floor(i/4)*256;
+    rctx.save();rctx.translate(x,y);
+    rctx.fillStyle=base;rctx.fillRect(0,0,256,256);
+    rctx.fillStyle=paper;rctx.fillRect(12,12,232,232);
+    rctx.fillStyle=base;rctx.fillRect(18,18,220,25);rctx.fillRect(18,209,220,30);
+    rctx.strokeStyle=ink;rctx.lineWidth=2;rctx.strokeRect(22,47,212,159);
+    if (kind!=='plain'){
+      rctx.fillStyle=ink;rctx.textAlign='center';rctx.font='bold 34px sans-serif';rctx.fillText(word,128,88,196);
+      rctx.font='bold 13px sans-serif';rctx.fillText(sub,128,110,190);
+      rctx.fillStyle=base;rctx.beginPath();rctx.arc(128,156,32,0,Math.PI*2);rctx.fill();
+      rctx.fillStyle=paper;
+      for(let j=0;j<5;j++){
+        const a=kind==='soap'?0:j*1.14; const x=128+Math.cos(j*2.39)*16,y=156+Math.sin(j*2.39)*16;
+        rctx.beginPath();rctx.ellipse(x,y,kind==='grain'?3.5:kind==='soap'?10:5.7,kind==='grain'?8:kind==='soap'?6:12,a,0,Math.PI*2);rctx.fill();
+      }
+      rctx.fillStyle=paper;rctx.font='bold 12px sans-serif';rctx.fillText('PRODUIT DU QUOTIDIEN',128,228,190);
+      // Printed batch-code bars, not a functional barcode.
+      rctx.fillStyle=ink;for(let j=0;j<14;j++)rctx.fillRect(35+j*3,191,1+(j%3===0?1:0),8);
+      rctx.font='10px sans-serif';rctx.fillText('POIDS NET',175,199);
+    }else{rctx.fillStyle=ink;rctx.fillRect(121,0,14,256);}
+    rctx.restore();
+  });
+  const retailAtlas = new THREE.CanvasTexture(retail); retailAtlas.colorSpace=THREE.SRGBColorSpace;
+  const retailMaterial = new THREE.MeshStandardMaterial({name:'Akwa detailed retail packages',map:retailAtlas,roughness:.82,side:THREE.DoubleSide,emissive:'#19150d',emissiveIntensity:.32});
+  // Some original Blender panels face inward. Preserve both sides, but
+  // mirror UV within the same tile on a reversed face so the label reads correctly.
+  retailMaterial.onBeforeCompile = shader => {
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>', `
+      #ifdef USE_MAP
+        vec2 retailUV = vMapUv;
+        if (!gl_FrontFacing) {
+          float tile = floor(retailUV.x * 4.);
+          retailUV.x = (tile + 1. - fract(retailUV.x * 4.)) / 4.;
+        }
+        diffuseColor *= texture2D(map, retailUV);
+      #endif
+    `);
+  };
+  retailMaterial.customProgramCacheKey = () => 'akwa-retail-doublesided-u';
   const seen = new Map<THREE.BufferGeometry,boolean>();
   root.traverse(o=>{
     const mesh=o as THREE.Mesh<THREE.BufferGeometry,THREE.Material>;
     if (!mesh.isMesh || mesh.material.name!=='MAT_plastic' || !/^BLD_/.test(mesh.parent?.name ?? '')) return;
     if (!seen.has(mesh.geometry)) seen.set(mesh.geometry,cartonUV(mesh.geometry));
-    if (seen.get(mesh.geometry)) mesh.material=material;
+    if (seen.get(mesh.geometry)) mesh.material=heroBuildings.has(mesh.parent?.name ?? '') && rctx ? retailMaterial : material;
   });
-  signal.addEventListener('abort',()=>{atlas.dispose();material.dispose();},{once:true});
+  signal.addEventListener('abort',()=>{atlas.dispose();material.dispose();retailAtlas.dispose();retailMaterial.dispose();},{once:true});
 }
