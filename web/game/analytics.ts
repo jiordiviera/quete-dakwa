@@ -110,7 +110,7 @@ export function startGameAnalytics(benskin: boolean, quality: Quality, container
   const control = new AbortController();
   const options = { signal: control.signal };
   const input = () => usage.input();
-  const keyboard = /^(Key[WAZQSDERV]|Arrow(Up|Down|Left|Right)|Digit[123]|Numpad[123]|Space)$/;
+  const keyboard = /^(Key[WAZQSDERV]|Arrow(Up|Down|Left|Right)|Digit[1234]|Numpad[1234]|Space)$/;
   addEventListener('keydown', (event) => {
     if (event.isTrusted && !event.ctrlKey && !event.metaKey && !event.altKey && keyboard.test(event.code)) input();
   }, options);

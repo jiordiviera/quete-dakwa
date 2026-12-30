@@ -21,12 +21,13 @@ export default function Menu() {
 
   return (
     <div className="flex flex-col items-center gap-4 sm:items-start">
-    <nav className="flex w-72 flex-col gap-4 sm:w-auto sm:flex-row sm:items-center">
+    <nav className="flex w-72 flex-col gap-4 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
       {saved && <Link href={qualityHref("/jouer", quality)} className={primary}>{tr("Continuer", "Continue")}</Link>}
       <Link href={qualityHref("/jouer", quality)} className={saved ? secondary : primary} onClick={clearSave}>
         {saved ? tr("Nouvelle partie", "New game") : tr("Jouer", "Play")}
       </Link>
       <Link href={qualityHref("/jouer?mode=benskin", quality)} className={secondary}>{tr("Journée de benskineur", "A day as a bike taxi rider")}</Link>
+      <Link href={qualityHref("/jouer?mode=tournee", quality)} className={secondary}>{tr("Tournée d’Akwa · service long", "Akwa tour · long shift")}</Link>
     </nav>
     <div role="group" aria-label={tr("Qualité graphique", "Graphics quality")} className="panneau flex flex-wrap items-center justify-center gap-2 px-3 py-2 text-sm sm:justify-start">
       <span>{tr("Graphismes", "Graphics")}</span>

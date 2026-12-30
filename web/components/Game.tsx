@@ -20,8 +20,8 @@ const walkKeys = {
   en: [["WASD", "walk"], ["Shift", "run"], ["E", "talk"], ["V", "fly over"]],
 };
 const driveKeys = {
-  fr: [["Z", "accélérer"], ["S", "freiner"], ["Q D", "tourner"], ["1 2 3", "répondre"]],
-  en: [["W", "accelerate"], ["S", "brake"], ["A D", "steer"], ["1 2 3", "answer"]],
+  fr: [["Z", "accélérer"], ["Espace", "freiner"], ["S", "reculer"], ["Q D", "tourner"], ["1–4", "répondre"]],
+  en: [["W", "accelerate"], ["Space", "brake"], ["S", "reverse"], ["A D", "steer"], ["1–4", "answer"]],
 };
 const watchPointer = (change: () => void) => {
   const media = matchMedia(coarse);
@@ -52,7 +52,9 @@ export default function Game() {
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
-    const benskin = new URLSearchParams(location.search).get("mode") === "benskin";
+    const mode = new URLSearchParams(location.search).get("mode");
+    const long = mode === "tournee";
+    const benskin = long || mode === "benskin";
     const chosenQuality = getQuality();
     const usage = container.current ? startGameAnalytics(benskin, chosenQuality, container.current) : undefined;
     let cancelled = false;
@@ -95,7 +97,7 @@ export default function Game() {
         onGoal: (value) => { if (!cancelled && !failed) setGoal(value); },
         onRide: () => { if (!cancelled && !failed) setRiding(true); },
         onDayEnd: (value) => { if (!cancelled && !failed) setDayEnd(value); },
-      }, benskin, chosenQuality);
+      }, benskin, chosenQuality, long);
     }).catch((cause: unknown) => {
       if (cancelled || failed) return;
       console.error(cause);
@@ -130,11 +132,17 @@ export default function Game() {
           <p aria-live="polite" className="mt-2 leading-snug font-semibold">{hud.objective}</p>
           {hud.info && <p className="text-sm text-sable tabular-nums">{hud.info}</p>}
           {hud.cargo && <p className="mt-1 text-xs text-taxi font-semibold">{hud.cargo}</p>}
-          {goal && (
-            <p className="pastille mt-2 tabular-nums">
-              <span aria-hidden="true" className="mr-2 inline-block text-base leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>
-              {goal.distance} m
-            </p>
+          {hud.nav && <p className="mt-1 text-sm text-sable">{hud.nav}</p>}
+          {(typeof hud.speed === "number" || goal) && (
+            <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              {typeof hud.speed === "number" && <span className="text-sm tabular-nums">{hud.speed} km/h</span>}
+              {goal && (
+                <p role="group" aria-label={tr("Guidage", "Navigation")} className="pastille tabular-nums">
+                  <span aria-hidden="true" className="mr-2 inline-block text-base leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>
+                  {goal.distance} m
+                </p>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -162,7 +170,7 @@ export default function Game() {
         </div>
       )}
       {dialogue && (
-        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-[max(9rem,33vmin)]" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] max-h-[45dvh] -translate-x-1/2 overflow-y-auto px-5 pt-5 pb-4`}>
+        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-[max(9rem,33vmin)]" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] ${touch ? "max-h-[45dvh]" : "max-h-[60dvh]"} -translate-x-1/2 overflow-y-auto px-5 pt-5 pb-4`}>
           <p className="pastille mb-2 shadow-md">{dialogue.speaker}</p>
           {dialogue.text && <p className="text-lg leading-snug font-medium">{dialogue.text}</p>}
           {dialogue.choices && (
