@@ -44,14 +44,14 @@ export default function LoadingScreen({ progress, label, done, error, drive, qua
   const percent = Math.round(progress * 100);
 
   return (
-    <div className={`font-titre absolute inset-0 z-10 isolate bg-asphalte flex flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-24 text-center sm:gap-8 transition-opacity duration-700 ${done ? "pointer-events-none invisible opacity-0 transition-[opacity,visibility]" : ""}`}>
+    <div className={`font-sans absolute inset-0 z-10 isolate bg-asphalte flex flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-24 text-center sm:gap-8 transition-opacity duration-700 ${done ? "pointer-events-none invisible opacity-0 transition-[opacity,visibility]" : ""}`}>
       <Image src="/img/akwa-rue.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover blur-sm" />
       <div className="absolute inset-0 -z-10 bg-asphalte/85" />
       <Logo className="w-[min(22rem,80vw)]" />
       {error ? (
         <div className="panneau max-w-md space-y-4 p-5">
           <div role="alert" className="space-y-2">
-            <h2 className="text-xl font-bold text-taxi">{error === "webgl"
+            <h2 className="font-titre text-2xl font-bold text-taxi">{error === "webgl"
               ? tr("La 3D n’est pas disponible", "3D rendering is unavailable")
               : error === "context-lost" ? tr("Le moteur 3D s’est interrompu", "The 3D renderer stopped")
               : error === "timeout" ? tr("Le chargement est trop long", "Loading is taking too long")

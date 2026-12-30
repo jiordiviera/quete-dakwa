@@ -117,7 +117,7 @@ export default function Game() {
   }, []);
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#b9c4cc] font-titre">
+    <div className="relative h-full overflow-hidden bg-[#b9c4cc] font-sans">
       <div ref={container} className="absolute inset-0 [&>canvas]:block [&>canvas]:touch-none" />
       <Link href="/" className="bouton absolute top-3 left-3 z-20 text-sm">
         Menu
@@ -126,16 +126,16 @@ export default function Game() {
       <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? tr("C'est parti", "Let’s go") : loading.label || tr("Préparation", "Getting ready")} done={ready} error={error} drive={drive} quality={quality} />
       {ready && hud && (
         <div className="panneau absolute top-3 right-3 w-[min(290px,66vw)] px-4 py-3 text-right">
-          <p className="text-3xl leading-none font-extrabold text-taxi tabular-nums">
+          <p className="font-titre text-4xl leading-none font-extrabold text-taxi tabular-nums">
             {num(hud.money)} <span className="text-sm font-semibold text-sable">F CFA</span>
           </p>
-          <p aria-live="polite" className="mt-2 leading-snug font-semibold">{hud.objective}</p>
+          <p aria-live="polite" className="mt-2 font-titre text-[19px] font-bold tracking-wide leading-tight">{hud.objective}</p>
           {hud.info && <p className="text-sm text-sable tabular-nums">{hud.info}</p>}
           {hud.cargo && <p className="mt-1 text-xs text-taxi font-semibold">{hud.cargo}</p>}
           {hud.nav && <p className="mt-1 text-sm text-sable">{hud.nav}</p>}
           {(typeof hud.speed === "number" || goal) && (
             <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-              {typeof hud.speed === "number" && <span className="text-sm tabular-nums">{hud.speed} km/h</span>}
+              {typeof hud.speed === "number" && <span className="font-titre text-xl font-bold tabular-nums">{hud.speed} km/h</span>}
               {goal && (
                 <p role="group" aria-label={tr("Guidage", "Navigation")} className="pastille tabular-nums">
                   <span aria-hidden="true" className="mr-2 inline-block text-base leading-none" style={{ transform: `rotate(${goal.angle}deg)` }}>↑</span>
@@ -170,7 +170,7 @@ export default function Game() {
         </div>
       )}
       {dialogue && (
-        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-[max(9rem,33vmin)]" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] ${touch ? "max-h-[45dvh]" : "max-h-[60dvh]"} -translate-x-1/2 overflow-y-auto px-5 pt-5 pb-4`}>
+        <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-[max(9rem,33vmin)]" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] ${touch ? "max-h-[45dvh]" : "max-h-[60dvh]"} -translate-x-1/2 overflow-y-auto border-l-4 border-l-taxi px-5 pt-5 pb-4`}>
           <p className="pastille mb-2 shadow-md">{dialogue.speaker}</p>
           {dialogue.text && <p className="text-lg leading-snug font-medium">{dialogue.text}</p>}
           {dialogue.choices && (
