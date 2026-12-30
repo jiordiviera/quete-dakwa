@@ -59,7 +59,7 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
   return (
     <>
       <div
-        aria-label={drive ? tr("Joystick : haut accélérer, bas freiner, côtés tourner", "Joystick: up to speed up, down to brake, sides to turn") : tr("Joystick : marcher, pousser à fond pour courir", "Joystick: walk, push all the way to run")} role="group"
+        aria-label={drive ? tr("Joystick : haut accélérer, bas freiner puis reculer, côtés tourner", "Joystick: up to speed up, down to brake then reverse, sides to turn") : tr("Joystick : marcher, pousser à fond pour courir", "Joystick: walk, push all the way to run")} role="group"
         className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-5 z-[5] size-[clamp(5.5rem,27vmin,8rem)] touch-none rounded-full border-2 border-white/40 bg-asphalte/50 select-none"
         onPointerDown={(e) => { if (finger.current !== null) return; finger.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
         onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}

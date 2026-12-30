@@ -130,7 +130,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     const moto = bike('05'), loaded = bike('00');
     const opt = await optimize(gltf.scene, pairs, profile);
     if (signal.aborted) return;
-    const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal, district);
+    const walk = await createWalk(crowd, camera, controls, renderer.domElement, loadSave() ?? START, signal, district, gltf.scene);
     if (signal.aborted) return;
     if (!benskin) groundHero(walk.player.position);
     // journée de benskineur : ni mission ni marche, on conduit (walk ne sert que pour les collisions)
@@ -153,6 +153,10 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
       const furnished = furnishMission(missionAssets, talk.people, walk, district.roads, decorObstacles(gltf.scene), signal);
       walk.addStreetObstacles(furnished.solid);
       talk.object.add(furnished.object);
+      for (const person of talk.people) {
+        if (person.mixer) walk.collision.addPerson(person.position);
+        else if (person.root.children.length) walk.collision.addVehicle(person.root);
+      }
       mission.hud();
       signal.addEventListener('abort', watchLang(mission.hud));
     }
@@ -176,7 +180,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     const traffic = createTraffic(gltf.scene, district.roads, opt.refresh, () => { horn.currentTime = 0; horn.play().catch(() => {}); });
     signal.addEventListener('abort', () => horn.pause());
     if (signal.aborted) return;
-    const shift = benskin && moto && loaded ? createShift(characters, moto, loaded, district, walk, camera, traffic, events, signal) : null;
+    const shift = benskin && moto && loaded ? createShift(characters, moto, loaded, district, walk, camera, events, signal) : null;
     if (benskin && !shift) throw new Error('Modèle de moto indisponible');
     if (shift) {
       walk.setActive(false);
@@ -280,17 +284,17 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     renderer.setAnimationLoop(() => {
       const frameStart = performance.now();
       const dt = Math.min(clock.getDelta(), 0.05);
-      if (shift) {
-        crowd.update(dt, camera);
-        shift.update(dt);
-      } else {
+      const before = performance.now();
+      if (!noTraffic) traffic.update(dt, shift?.position ?? walk.player.position);
+      if (stats) stats.traffic += performance.now() - before;
+      crowd.update(dt, camera);
+      if (shift) shift.update(dt);
+      else {
+        walk.collision.update();
         walk.update(dt);
         talk!.update(dt);
         point();
       }
-      const before = performance.now();
-      if (!noTraffic) traffic.update(dt, shift?.position ?? walk.player.position);
-      if (stats) stats.traffic += performance.now() - before;
       watchSpeed();
       updateView();
       // marge : un bâtiment juste hors champ garde son ombre dans l'image

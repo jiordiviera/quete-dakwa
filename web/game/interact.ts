@@ -165,15 +165,11 @@ export async function createInteractions(
   signal.addEventListener('abort', watchLang(() => { close(); shown = '?'; }));
   signal.addEventListener('abort', () => { voice.pause(); ambience.pause(); });
 
-  const lastPlayer = walk.player.position.clone();
   function update(dt: number) {
     time += dt;
     const player = walk.player.position;
-    const moved = Math.hypot(player.x-lastPlayer.x, player.z-lastPlayer.z);
-    // La marche réelle est à 1,5 m/s, la course à 4,5 m/s.
-    // Les téléportations et les grands sauts ne comptent pas.
-    if (walk.active && dt > 0 && moved <= 4.6*dt + 0.001) mission.moved(moved, moved/dt > 1.8);
-    lastPlayer.copy(player);
+    // Le déplacement commandé exclut les dégagements et les téléportations.
+    if (walk.active && dt > 0) mission.moved(walk.travel, walk.travel / dt > 1.8);
     let best: Person | null = null, bestDistance = RANGE;
     for (const person of people) {
       person.mixer?.update(dt);
