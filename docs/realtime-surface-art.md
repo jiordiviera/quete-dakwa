@@ -13,7 +13,9 @@ Intel Iris Xe, Chrome, WebGL ANGLE/OpenGL ES 3.2, 1280 × 720, DPR 1. Position e
 
 - Original : 40–49 img/s, médiane 46.
 - Réalisme : 36–49 img/s, médiane 44.
-- Léger : 60 img/s dans ces cinq mesures, environ 0,80 M triangles. 
+- Léger : 60 img/s dans ces cinq mesures, environ 0,80 M triangles.
 - Normal : environ 1,75 M triangles, 176 appels de dessin dans les deux styles. Aucun message d'erreur WebGL pendant les essais comparatifs.
 
 Avant extension : valider artistiquement le rendu en mouvement et continuer avec modèles, textures PBR originales, détails des rues et éclairage local. Pas de changement de collision, mission, budget joueur ou télémétrie.
+
+Validation locale (Chrome installé) : 32 tests unitaires, 9 tests navigateur réussis et 3 tests de scène complète volontairement ignorés sur le profil mobile. Lint, TypeScript et build statique réussis.
