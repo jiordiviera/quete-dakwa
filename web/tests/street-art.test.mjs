@@ -28,3 +28,10 @@ test('la plaque de lumière Blender est monochrome 4 bits, sans dépasser le bud
   assert.equal(b.readUInt32BE(16),128); assert.equal(b.readUInt32BE(20),128);
   assert.ok(a.length+b.length<150*1024);
 });
+
+test('les trois textures de surface calculées avec Cycles tiennent dans un seul PNG RGB', () => {
+  const b=readFileSync(new URL('../public/art/street-grain-realism.png',import.meta.url));
+  assert.equal(b.readUInt32BE(16),256); assert.equal(b.readUInt32BE(20),256);
+  assert.equal(b[24],8); assert.equal(b[25],2);
+  assert.ok(b.length<180*1024);
+});

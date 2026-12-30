@@ -105,7 +105,7 @@ function play(actor: Actor, weights: Record<string, number>, rate: number, dt: n
 
 /** Retire les passants « walk » du GLB et les remplace par des marcheurs animés (avant optimize). */
 export function createCrowd(root: THREE.Object3D, characters: GLTF[],
-  profile = { crowdDistance: 90, bonesNear: 18, bonesMax: 16 }) {
+  profile = { crowdDistance: 90, bonesNear: 18, bonesMax: 16 }, extraHero: GLTF | null = null) {
   const persons = root.children.filter((o) => /^CHR_(walk|stand)_/.test(nameOf(o)));
   const models = characters.map((gltf, i) => staticModel(gltf, SKIRT[i]));
   const movers = persons.filter((o) => /^CHR_walk/.test(nameOf(o)));
@@ -130,7 +130,7 @@ export function createCrowd(root: THREE.Object3D, characters: GLTF[],
     return { meshes, gait };
   }
   const actors = new Map(models.map((m) => [m, makeActor(m, walkers.filter((w) => w.model === m).length || 1)]));
-  const hero = rigged(models[4 % models.length]);
+  const hero = rigged(extraHero ? staticModel(extraHero, false) : models[4 % models.length]);
   object.add(hero.root);
   const pools = new Map<Model, Actor[]>(models.map((m) => [m, []]));
 

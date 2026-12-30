@@ -2,18 +2,19 @@
 // not the camera. No extra district meshes, rays, post-processing or render targets.
 import * as THREE from 'three';
 import { dressShops } from './shopfront';
+import { HERO_BUILDINGS } from './heroStreet';
 
 type Finish = 'mineral' | 'pavement' | 'plaster' | 'soil' | 'glazing' | 'mark';
 const finishes: Record<string, Finish> = {
   MAT_asphalt: 'mineral', MAT_sidewalk: 'pavement', MAT_ground: 'soil', MAT_wall: 'plaster',
-  MAT_glass: 'glazing', MAT_glass_modern: 'glazing', MAT_paint: 'mark',
+  MAT_glass: 'glazing', MAT_glass_modern: 'glazing', MAT_hero_glass: 'glazing', MAT_paint: 'mark',
 };
 
 // Gradated air to keep the horizon legible instead of a solid grey ceiling.
 // Drawn as the renderer's background, never submitted to district LOD/shadow passes.
-export function morningSky() {
+export function morningSky(realistic = false) {
   const w = 128, h = 64, data = new Uint8Array(w * h * 4);
-  const horizon = new THREE.Color('#ebcfa9'), mid = new THREE.Color('#a9c7d0'), top = new THREE.Color('#5384a5');
+  const horizon = new THREE.Color(realistic ? '#c6d6d7' : '#ebcfa9'), mid = new THREE.Color(realistic ? '#9ac5d8' : '#a9c7d0'), top = new THREE.Color(realistic ? '#648fae' : '#5384a5');
   const c = new THREE.Color();
   for (let y = 0; y < h; y++) {
     const elevation = Math.sin(((y + 0.5) / h - 0.5) * Math.PI);
@@ -28,8 +29,8 @@ export function morningSky() {
   return sky;
 }
 
-export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
-  dressShops(root, signal);
+export function paintDistrict(root: THREE.Object3D, signal: AbortSignal, realistic = false, heroStreet = false) {
+  dressShops(root, signal, heroStreet ? new Set(HERO_BUILDINGS) : undefined);
   const interiors = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
   root.traverse(o => {
     const mesh=o as THREE.Mesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
@@ -61,7 +62,7 @@ export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
     }, undefined, () => { /* Keep neutral 1px fallbacks. */ });
   }
   load('/art/quarter-light.png', light, false);
-  load('/art/street-grain.png', grain, true);
+  load(realistic ? '/art/street-grain-realism.png' : '/art/street-grain.png', grain, true);
   signal.addEventListener('abort', () => owned.forEach(t => t.dispose()), {once:true});
   const foot = {value: new THREE.Vector3(0,-100,0)};
   const seen = new Set<THREE.Material>();
@@ -73,7 +74,7 @@ export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
       if (!finish || seen.has(mat)) continue;
       seen.add(mat);
       // Original signs/clothing/skin and original hue variations remain intact.
-      mat.customProgramCacheKey = () => 'akwa-street-v1-' + finish;
+      mat.customProgramCacheKey = () => 'akwa-street-' + (realistic ? 'v3-' : 'v1-') + finish;
       mat.onBeforeCompile = shader => {
         shader.uniforms.streetFoot = foot;
         shader.uniforms.streetLight = light;
@@ -101,7 +102,7 @@ export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
             diffuseColor.rgb *= mix(vec3(1.), vec3(.38,.47,.61), cover * (1.-smoothstep(.20,.33,vStreet.y)));
           #endif
         `;
-        const fac = finish === 'plaster' ? `
+        let fac = finish === 'plaster' ? `
           // A continuous vertical texture with no per-facade UV seams.
           vec2 uvWall = vec2(vStreet.x + vStreet.z * .72, vStreet.y) / vec2(3.2,4.0);
           float runoff = texture2D(streetGrain, uvWall).g;
@@ -115,8 +116,41 @@ export function paintDistrict(root: THREE.Object3D, signal: AbortSignal) {
           float grain = texture2D(streetGrain, vStreet.xz / ${finish === 'pavement' ? '3.2' : '2.7'}).${finish === 'pavement' ? 'b' : 'r'};
           diffuseColor.rgb *= ${finish === 'mineral' ? 'vec3(.78,.84,.88) * (.72 + .60*grain)' : finish === 'soil' ? 'vec3(1.02,.92,.79) * (.76 + .48*grain)' : 'vec3(.96,.93,.87) * (.56 + .76*grain)'};
         ` + baked;
+        // Colab's packed linear texture adds real mineral variation in a single sample.
+        // Vertex colours, road markings, meshes and original shadow plate remain intact.
+        if (realistic) {
+          if (finish === 'plaster') fac = `
+            vec2 uvWall = vec2(vStreet.x + vStreet.z * .72, vStreet.y) / vec2(2.0,3.8);
+            float surfaceGrain = texture2D(streetGrain, uvWall).g;
+            float skirt = (1.-smoothstep(.15,1.65,vStreet.y)) * (.55+.45*surfaceGrain);
+            diffuseColor.rgb *= (.10 + 1.85*surfaceGrain) * mix(vec3(1.),vec3(.62,.54,.43),skirt);
+          `;
+          else if (finish === 'glazing') fac = `
+            float skyBand = smoothstep(.5,8.,vStreet.y);
+            float reflection = smoothstep(.25,.62,fract((vStreet.x+vStreet.z*.66)*.43+vStreet.y*.12));
+            diffuseColor.rgb *= vec3(.70,.84,.91);
+            diffuseColor.rgb += mix(vec3(.015,.021,.022),vec3(.052,.098,.125),skyBand) * (.55+.45*reflection);
+          `;
+          else if (finish !== 'mark') fac = `
+            float surfaceGrain = texture2D(streetGrain, vStreet.xz / ${finish === 'pavement' ? '2.4' : '2.15'}).${finish === 'pavement' ? 'b' : 'r'};
+            diffuseColor.rgb *= ${finish === 'mineral' ? 'vec3(.78,.84,.88) * max(.28,-.35+2.65*surfaceGrain)' : finish === 'soil' ? 'vec3(1.04,.91,.75) * max(.35,.04+1.92*surfaceGrain)' : 'vec3(.98,.95,.89) * max(.31,-.24+2.08*surfaceGrain)'};
+          ` + baked;
+        }
         shader.fragmentShader = 'varying vec3 vStreet; uniform vec3 streetFoot; uniform sampler2D streetLight; uniform sampler2D streetGrain;\n' +
           shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + fac);
+        if (realistic && finish !== 'mark' && finish !== 'glazing') {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (.78 + .38 * surfaceGrain), .25, 1.);');
+          // Screen-space surface gradient reuses the already sampled height.
+          // Fade at distance and grazing angles to suppress aliasing on weak GPUs.
+          shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            vec3 dsx = dFdx(-vViewPosition), dsy = dFdy(-vViewPosition);
+            vec3 sx = cross(dsy,normal), sy = cross(normal,dsx);
+            float det = dot(dsx,sx);
+            vec3 grad = sign(det) * (dFdx(surfaceGrain)*sx + dFdy(surfaceGrain)*sy);
+            float relief = ${finish === 'mineral' ? '.012' : finish === 'plaster' ? '.017' : '.022'} * (1.-smoothstep(8.,30.,length(vViewPosition)));
+            normal = normalize(max(abs(det),1e-8)*normal - relief*grad);
+          `);
+        }
       };
       mat.needsUpdate = true;
     }

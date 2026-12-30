@@ -110,7 +110,7 @@ def _goods(mb, e, s0, s1, r):
             x += w + 0.06
 
 
-def _shopfront(mb, e, r, gh, signs, poi_slots, paint):
+def _shopfront(mb, e, r, gh, signs, poi_slots, paint, detailed=False, shops=None):
     """Ground floor split into commercial units."""
     margin = 0.35; s = margin
     while s < e.L - margin - 1.8:
@@ -135,14 +135,24 @@ def _shopfront(mb, e, r, gh, signs, poi_slots, paint):
             _awning(mb, e, s + 0.08, s + w - 0.08, min(gh-0.25, 3.05), r)
         sign_z = min(gh - 0.05, 3.15)
         poi = poi_slots.pop(0) if poi_slots else None
+        text = None
         if poi or r.random() < 0.6:
             bg = lin(r.choice(SIGNBG)); hh = r.uniform(0.5, 0.8)
             e.slab(mb, s+0.15, s+w-0.15, sign_z, sign_z+hh, 0.0, 0.12, M('paint'), bg)
             text = poi['name'] if poi else r.choice(GENERIC_SIGNS)
+            if detailed:
+                import hero_facades
+                hero_facades.sign(mb,e,s+.15,s+w-.15,sign_z,hh,bg,hero_facades.shop_title(kind,text,bool(poi),e,s))
+
             signs.append({'text': text, 'pos': e.P(s + w/2, sign_z + hh/2, 0.135), 'ang': e.ang, 'w': w - 0.55, 'h': hh*0.62,
                           'dark': bg[0] > 0.45, 'named': bool(poi), 'provenance': 'ARTISTIC(invented name)' if poi else 'ARTISTIC'})
         # pillar between units
         e.slab(mb, s-0.14, s+0.14, 0.0, min(gh, 3.2), 0.0, 0.1, M('concrete'), shade(paint, 0.75))
+        if detailed:
+            import hero_facades
+            hero_facades.shop(mb,e,s0,s1,kind,gh,hero_facades.colour(e,s))
+        if shops is not None:
+            shops.append((e, s0, s1, kind, text, bool(poi)))
         s += w
 
 
@@ -172,7 +182,7 @@ def _balcony(mb, e, s0, s1, z, r, paint, frame_col):
             x += w + 0.2
 
 
-def _facade(mb, e, b, style, r, paint, frame_col, gh, fh, levels, open_edge, street):
+def _facade(mb, e, b, style, r, paint, frame_col, gh, fh, levels, open_edge, street, detailed=False):
     bay = r.uniform(2.9, 3.9) if style != 'modern' else 3.2
     nb = int((e.L - 0.8) / bay)
     if nb < 1: return
@@ -189,6 +199,9 @@ def _facade(mb, e, b, style, r, paint, frame_col, gh, fh, levels, open_edge, str
             while x <= e.L - 0.29:
                 e.slab(mb, x-0.04, x+0.04, z0+0.75, z0+fh-0.25, 0.05, 0.12, M('metal'), lin('#C4C8CA')); x += 1.6
             e.slab(mb, 0.0, e.L, z0+fh-0.3, z0+fh+0.05, 0.0, 0.35, M('concrete'), shade(paint, 1.05))
+            if detailed:
+                import hero_facades
+                hero_facades.modern(mb,e,z0,fh)
             continue
         for i in range(nb):
             s = off + bay*(i+0.5)
@@ -198,6 +211,9 @@ def _facade(mb, e, b, style, r, paint, frame_col, gh, fh, levels, open_edge, str
                 continue
             if r.random() < 0.07: continue
             _window(mb, e, s, z0+0.95, min(ww, bay-0.7), wh, r, style, frame_col, bars_low and f <= 1)
+            if detailed:
+                import hero_facades
+                hero_facades.window(mb,e,s,z0+0.95,min(ww,bay-0.7),wh,frame_col)
             if r.random() < 0.13: _ac(mb, e, s + r.uniform(-0.3, 0.3), z0+0.15, r)
         if balc_floor is False and style == 'block' and r.random() < 0.3 and f > 0:      # sun-shade ledge
             e.slab(mb, 0.2, e.L-0.2, z0+0.95+wh+0.2, z0+0.95+wh+0.3, 0.0, 0.5, M('concrete'), shade(paint, 0.85))
@@ -317,8 +333,8 @@ def _unfinished_top(mb, b, H, r):
             mb.cyl((x+dx, y+dy, H+1.75), 0.012, 0.75, M('metal'), lin('#6B3A24'), seg=4)
 
 
-def build_buildings(data, cfg):
-    root = coll('BUILDINGS', coll('CITY_STATIC'))
+def build_buildings(data, cfg, hero_ids=frozenset(), *, collect_facade=None):
+    root = coll('BUILDINGS', coll('CITY_STATIC')) if collect_facade is None else None
     signs, info, counts = [], [], {}
     pois_named = [p for p in data['pois'] if p['name']]
     for b in data['buildings']:
@@ -339,6 +355,7 @@ def build_buildings(data, cfg):
         if style == 'modern': paint = lin(r.choice(['#E6E3DA', '#C9CDCB', '#D8CDB4']))
         frame = lin(r.choice(['#F1EDE2', '#3B3D40', '#6B4A35', '#315A43', '#E9E4D4', '#2F4F74']))
         mb = MB(f"BLD_{b['osm_id']}")
+        shops = [] if collect_facade is not None else None
         _walls(mb, ext, b, H, gh, fh, levels, paint, r, b['edges'])
         for hole in b['holes']: _walls(mb, hole, b, H, gh, fh, levels, paint, r, [], hole=True)
         # POIs attached to this building (inside or within 9 m) claim signs on its street facades
@@ -353,8 +370,9 @@ def build_buildings(data, cfg):
             e = Edge(ext[i], ext[(i+1) % len(ext)])
             if e.L < 2.2: continue
             street = commercial and info_e['road_dist'] < 17 and e.L > 2.8
+            detailed = b['osm_id'] in hero_ids and info_e['road_dist'] < 17
             if street:
-                _shopfront(mb, e, r, gh, signs, slots, paint)
+                _shopfront(mb, e, r, gh, signs, slots, paint, detailed, shops)
             elif style == 'house' and info_e['road_dist'] < 25 and e.L > 4:
                 _house_front(mb, e, r, frame)
             if style == 'house':
@@ -363,16 +381,20 @@ def build_buildings(data, cfg):
                 elif levels > 1:
                     _facade(mb, e, b, style, r, paint, frame, gh, fh, levels, True, True)
             elif style != 'kiosk':
-                _facade(mb, e, b, style, r, paint, frame, gh, fh, levels, True, street)
+                _facade(mb, e, b, style, r, paint, frame, gh, fh, levels, True, street, detailed)
         roofed = style in ('house', 'kiosk') and _tole_roof(mb, b, H, r, paint)
         if not roofed:
             _flat_roof(mb, b, H, r)
             _parapet(mb, ext, H, paint, r, 0.45 if style == 'kiosk' else r.uniform(0.6, 1.1))
             if style == 'unfinished': _unfinished_top(mb, b, H, r)
             elif style != 'kiosk': _roof_props(mb, b, H, r, levels)
-        mb.finish(root, props={'osm_id': b['osm_id'], 'osm_type': b['osm_type'], 'typology': style, 'levels': levels,
-                               'height_m': round(H, 2), 'height_provenance': b['height_src'], 'footprint_provenance': 'VERIFIED(OSM)',
-                               'facade_provenance': 'ARTISTIC'})
+        if collect_facade is not None:
+            collect_facade(b, mb, paint, shops)
+            mb.bm.free()
+        else:
+            mb.finish(root, props={'osm_id': b['osm_id'], 'osm_type': b['osm_type'], 'typology': style, 'levels': levels,
+                                   'height_m': round(H, 2), 'height_provenance': b['height_src'], 'footprint_provenance': 'VERIFIED(OSM)',
+                                   'facade_provenance': 'ARTISTIC'})
         info.append({'osm_id': b['osm_id'], 'style': style, 'H': H, 'commercial': commercial})
     log(f"buildings {len(info)} {counts}; signs {len(signs)}; unplaced named POIs {len(pois_named)}")
     return signs, info, pois_named

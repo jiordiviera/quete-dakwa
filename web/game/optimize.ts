@@ -35,11 +35,13 @@ const signature = (geo: THREE.BufferGeometry) => Object.keys(geo.attributes).sor
 
 type Item = {
   batch: THREE.BatchedMesh; instance: number; levels: number[]; tris: number[]; sphere: THREE.Sphere;
+  localSphere: THREE.Sphere; vehicleNear: boolean; facadeTier?: 'base' | 'close';
   level: number; visible: boolean; near: boolean; detail: boolean; moved?: boolean;
 };
 
 export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE.BufferGeometry, THREE.BufferGeometry>(),
-  profile = { lodNear: 14, lodMid: 45, hideSmall: 250, hideTiny: 90 }) {
+  profile = { lodNear: 14, lodMid: 45, hideSmall: 250, hideTiny: 90 },
+  vehicleSilhouettes: ReadonlyMap<THREE.BufferGeometry, THREE.BufferGeometry> = new Map()) {
   await MeshoptSimplifier.ready;
   root.updateMatrixWorld(true);
   const groups = new Map<string, { material: THREE.Material; meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] }>();
@@ -62,6 +64,12 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
 
   const levelsOf = (geo: THREE.BufferGeometry): THREE.BufferGeometry[] => {
     if (!cache.has(geo)) {
+      const authored = vehicleSilhouettes.get(geo);
+      if (authored) {
+        const levels = [geo, authored, authored];
+        cache.set(geo, levels);
+        return levels;
+      }
       let mid = null, far = null;
       if (lodGeometries.has(geo)) {
         far = silhouettes.get(geo) ?? null;
@@ -92,14 +100,22 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
       const tris = geometries.map((g) => g.index!.count / 3);
       const instance = batch.addInstance(levels[0]);
       batch.setMatrixAt(instance, mesh.matrixWorld);
-      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
-      const sphere = mesh.geometry.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld);
-      const item: Item = { batch, instance, levels, tris, sphere, level: 0, visible: true, near: true, detail: !lodGeometries.has(mesh.geometry) };
+      const vehicleNear = mesh.userData.vehicleNear === true;
+      // Glass, the occupant and the opaque shell switch tiers at the same distance.
+      const body = vehicleNear ? mesh.parent?.children.find(node => node.userData.vehicleBody) as THREE.Mesh | undefined : undefined;
+      const anchor = body?.geometry ?? mesh.geometry;
+      if (!anchor.boundingSphere) anchor.computeBoundingSphere();
+      const localSphere = anchor.boundingSphere!;
+      const sphere = localSphere.clone().applyMatrix4(mesh.matrixWorld);
+      const item: Item = {
+        batch, instance, levels, tris, sphere, localSphere, vehicleNear, facadeTier: mesh.userData.facadeTier,
+        level: 0, visible: true, near: true, detail: !lodGeometries.has(mesh.geometry),
+      };
       items.push(item);
       itemOf.set(mesh, item);
     }
     // ombres : seul le décor fixe en projette (la carte d'ombres n'est pas redessinée à chaque image)
-    batch.userData.fixe = meshes.every((m) => !lodGeometries.has(m.geometry));
+    batch.userData.fixe = meshes.every(m => !lodGeometries.has(m.geometry) && !m.userData.facadeTier && !m.userData.vehicleNear);
     out.add(batch);
   }
 
@@ -110,7 +126,7 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
       const it = itemOf.get(mesh);
       if (!it) return;
       it.batch.setMatrixAt(it.instance, mesh.matrixWorld);
-      it.sphere.copy((mesh as THREE.Mesh).geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld);
+      it.sphere.copy(it.localSphere).applyMatrix4(mesh.matrixWorld);
       it.moved = true;
     });
   }
@@ -132,6 +148,8 @@ export async function optimize(root: THREE.Object3D, silhouettes = new Map<THREE
         const level = distance < profile.lodNear ? 0 : distance < profile.lodMid ? 1 : 2;
         const r = it.sphere.radius;
         it.near = !(r < SMALL && distance > profile.hideSmall) && !(it.detail && r < TINY && distance > profile.hideTiny);
+        if (it.vehicleNear) it.near = level === 0;
+        if (it.facadeTier) it.near = distance < (it.facadeTier === 'close' ? profile.lodNear : profile.hideTiny);
         if (level !== it.level) { it.batch.setGeometryIdAt(it.instance, it.levels[level]); it.level = level; }
       }
       // hors champ : on ne dessine pas (chaque image, la caméra peut tourner sur place)
