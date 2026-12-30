@@ -90,7 +90,7 @@ export function createCollisionWorld(blocked: Blocked) {
     }
   }
 
-  function move(start: Point2, displacement: Point2, footprint: Footprint, releasePin = false) {
+  function move(start: Point2, displacement: Point2, footprint: Footprint, releasePin = false, path?: Point2[]) {
     const { radius, offsets, yaw } = footprint;
     const s = Math.sin(yaw), c = Math.cos(yaw);
     const reach = radius + Math.max(...offsets.map(Math.abs));
@@ -124,6 +124,7 @@ export function createCollisionWorld(blocked: Blocked) {
     };
 
     let p = { x: start.x, z: start.z }, travel = 0, impact = 0;
+    if (path) { path.length = 0; path.push(p); }
     for (let i = 1; i <= samples; i++) {
       let next = { x: p.x + dx, z: p.z + dz };
       if (staticHit(next)) {
@@ -159,6 +160,7 @@ export function createCollisionWorld(blocked: Blocked) {
       // Créditer au maximum le déplacement commandé, jamais une poussée à l'arrêt.
       if (distance) travel += Math.min(distance / samples,
         Math.max(0, ((next.x - p.x) * displacement.x + (next.z - p.z) * displacement.z) / distance));
+      if (path && (next.x !== p.x || next.z !== p.z)) path.push(next);
       p = next;
     }
 
@@ -211,6 +213,7 @@ export function createCollisionWorld(blocked: Blocked) {
         }
       }
     }
+    if (recovered && path) path.length = 0;
     return { position: p, travel: recovered ? 0 : travel, impact, recovered, pinned, candidates: candidates.size };
   }
   return { add: fixed.insert, clearFixed, indexMoving, move };

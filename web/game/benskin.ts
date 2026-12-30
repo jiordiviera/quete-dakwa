@@ -6,7 +6,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Dialogue } from './interact';
 import { num, t } from './lang.ts';
 import type { Hud } from './mission';
-import { createPotholes, type Pothole } from './potholes.ts';
+import { createPotholes, roughness } from './potholes.ts';
 import { BIKE_MAX, driveSpeed, type Point2 } from './movement.ts';
 import type { createWalk } from './walk';
 
@@ -42,7 +42,6 @@ const FUEL = 0.25;        // F CFA d'essence par mètre
 const BIKE_RADIUS = .43;
 const BIKE_OFFSETS = [-.61, 0, .61];
 const REACH = 4, STOPPED = 1.2, CONTRACT_STOP = 3.4, WAIT_AREA = 6;
-const SLOW = 3.5;        // m/s : en dessous, un nid-de-poule passe sans secousse
 const START = { x: 80, z: -118.5 };
 
 const francs = (n: number) => `${num(n)} F`;
@@ -159,9 +158,10 @@ export function createShift(
     return body;
   });
   object.add(bike);
-  const potholes = createPotholes(district.roads, walk, START);
+  const potholes = createPotholes(district.roads, walk, START, spots.map(s => s.stop));
   object.add(potholes.object);
-  let inHole: Pothole | undefined, jolt = 0;
+  const driven: Point2[] = [];
+  let jolt = 0;
 
   const marker = new THREE.OctahedronGeometry(0.22);
   const yellow = new THREE.MeshBasicMaterial({ color: '#E8B92E' });
@@ -386,7 +386,6 @@ export function createShift(
     if (long && end) save = { day: end.day + 1, savings: end.savings };
     speed = time = earned = fuel = rides = jolt = crashed = wait = profileIndex = 0;
     walk.collision.reset();
-    inHole = undefined;
     end = ride = talk = null;
     contract = circuit ? 'available' : 'declined';
     routeTarget = null;
@@ -452,17 +451,17 @@ export function createShift(
   }
 
   /** Secousse d'un nid-de-poule : plus on arrive vite, plus le client souffre et plus la moto ralentit. */
-  function bump(radius: number) {
-    const force = Math.abs(speed) / BIKE_MAX;
-    jolt = 0.25 + 0.75 * force * radius;
+  function bump(force: number) {
+    jolt = Math.max(jolt, force);
     if (ride) {
-      ride.comfort = Math.max(0, ride.comfort - Math.round(4 + 14 * force * radius));
+      ride.comfort = Math.max(0, ride.comfort - 18 * force);
       say(t('Client', 'Passenger'), pick([
         t('Aïe, mon dos ! Regarde les trous !', 'Ouch, my back! Watch the potholes!'),
         t('Doucement ! Ma colonne !', 'Easy! My spine!'),
         t('Tu comptes les trous ou tu les vises ?', 'Are you counting the potholes or aiming for them?'),
       ]), 2.5);
-    }
+    } else if (contractActive(contract)) say(merchant(), t('Doucement avec le colis !', 'Easy with the parcel!'), 2);
+    else say(t('Moto', 'Bike'), t('Nid-de-poule !', 'Pothole!'), 1.5);
     speed *= 1 - 0.3 * force;
   }
 
@@ -481,7 +480,7 @@ export function createShift(
     const step = { x: -Math.sin(heading + turn / 2) * motion.distance, z: -Math.cos(heading + turn / 2) * motion.distance };
     heading += turn;
     const p = bike.position;
-    const result = walk.collision.move(p, step, { radius: BIKE_RADIUS, offsets: BIKE_OFFSETS, yaw: heading }, dt);
+    const result = walk.collision.move(p, step, { radius: BIKE_RADIUS, offsets: BIKE_OFFSETS, yaw: heading }, dt, driven);
     if (result.impact && !result.recovered && dt > 0) {
       hit(result.impact / dt);
       speed *= Math.min(1, result.travel / Math.max(.001, Math.abs(motion.distance)));
@@ -492,9 +491,13 @@ export function createShift(
     p.x = result.position.x;
     p.z = result.position.z;
     fuel += result.travel * FUEL;
-    const hole = potholes.at(p.x, p.z);
-    if (hole && hole !== inHole && Math.abs(speed) > SLOW) bump(hole.radius);
-    inHole = hole;
+    for (let i = 1; i < driven.length && result.travel > 0; i++) {
+      const hole = potholes.crossing(driven[i - 1], driven[i]);
+      if (hole) {
+        const force = roughness(result.travel / dt, hole.radius);
+        if (force > 0) bump(force);
+      }
+    }
     p.y = walk.ground(p.x, p.z);
     if (ride && p.y > 0 && Math.abs(speed) > 4) ride.comfort = Math.max(0, ride.comfort - 4 * dt);
   }
@@ -565,8 +568,14 @@ export function createShift(
       guideIn = .2;
     }
     const hasGuide = !!guide && !!to;
+    const direction = forward();
+    const ahead = Math.min(20, Math.max(8, speed * 1.8));
+    const hazard = speed >= 0 && !talk && potholes.crossing(bike.position, {
+      x: bike.position.x + ahead * direction.x, z: bike.position.z + ahead * direction.z,
+    });
     const nav = contract === 'wait' && close ? t('Restez à l’arrêt près du comptoir', 'Stay stopped by the counter')
       : stopDistance < CONTRACT_STOP ? t('Freinez dans la zone d’arrêt', 'Brake in the stopping area')
+      : hazard ? t('Nid-de-poule devant · passez à 12 km/h ou évitez-le', 'Pothole ahead · slow to 12 km/h or steer around')
       : close ? t('Approchez au pas', 'Approach slowly')
       : hasGuide ? t('Suivez le repère sur la chaussée', 'Follow the marker on the road')
         : to ? t('Rejoignez une chaussée dégagée', 'Return to a clear street') : undefined;

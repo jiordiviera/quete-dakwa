@@ -7,6 +7,7 @@ const BODY_HEIGHT = 1.65;
 const SOLID_PROP = /^PROP_(barrier|bin|chair|cone|crates|generator|jerrycans|kiosk|stall|table)(?:[_.]|$)/;
 const TRUNK = /^VEG_(palm|tree)(?:[_.]|$)/;
 const POLE = /^PROP_(pole|lamp)(?:[_.]|$)/;
+const STATIONARY_PERSON = /^CHR_(stand|sit|carry)_/;
 
 function bodyAt(pose: Pose, halfX: number, halfZ: number, radius = 0): Body {
   return { from: { ...pose }, to: pose, halfX, halfZ, radius, sweep: false };
@@ -74,6 +75,10 @@ export function createStreetCollision(blocked: Blocked, walkers: ReturnType<type
       if (!collider) continue;
       if (vehicle && object.userData.role === 'traffic') vehicles.push(collider);
       else world.add(collider.body);
+    } else if (STATIONARY_PERSON.test(name)) {
+      const position = object.getWorldPosition(new THREE.Vector3());
+      const scale = object.getWorldScale(new THREE.Vector3());
+      world.add(disk(position.x, position.z, .27 * Math.max(.7, Math.min(1.4, Math.abs(scale.x)))));
     } else if (TRUNK.test(name) || POLE.test(name)) {
       const position = object.getWorldPosition(new THREE.Vector3());
       world.add(disk(position.x, position.z, TRUNK.test(name) ? .24 : .095));
@@ -101,8 +106,8 @@ export function createStreetCollision(blocked: Blocked, walkers: ReturnType<type
   }
 
   let pinnedFor = 0;
-  function move(start: Point2, step: Point2, footprint: Footprint, dt: number) {
-    const result = world.move(start, step, footprint, pinnedFor >= .6);
+  function move(start: Point2, step: Point2, footprint: Footprint, dt: number, path?: Point2[]) {
+    const result = world.move(start, step, footprint, pinnedFor >= .6, path);
     pinnedFor = result.pinned && !result.recovered ? pinnedFor + dt : 0;
     return result;
   }
