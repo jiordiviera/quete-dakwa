@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import type { Dialogue } from './interact';
-import { num, t } from './lang';
+import { num, t } from './lang.ts';
 import type { Hud } from './mission';
-import { createPotholes, type Pothole } from './potholes';
-import type { createTraffic } from './traffic';
+import { createPotholes, type Pothole } from './potholes.ts';
+import { BIKE_MAX, driveSpeed } from './movement.ts';
 import type { createWalk } from './walk';
 
 export type DayEnd = { day: number; rides: number; earned: number; fuel: number; owed: number; left: number; savings: number };
@@ -28,7 +28,8 @@ const KEY = 'quete-dakwa:benskin';
 const DAY = 360;          // s réelles : de 6 h à 18 h
 const OWED = 2000;        // F CFA versés chaque soir au propriétaire de la moto
 const FUEL = 0.25;        // F CFA d'essence par mètre
-const MAX = 11, BACK = 1.5, ACCEL = 4.5, BRAKE = 10;   // m/s et m/s²
+const BIKE_RADIUS = .43;
+const BIKE_OFFSETS = [-.61, 0, .61];
 const REACH = 4, STOPPED = 1.2;
 const SLOW = 3.5;        // m/s : en dessous, un nid-de-poule passe sans secousse
 const START = { x: 80, z: -118.5 };
@@ -53,12 +54,32 @@ function roadside(district: District, walk: Awaited<ReturnType<typeof createWalk
     for (let i = 1; i < road.coords.length; i++) {
       const [ax, ay] = road.coords[i - 1], [bx, by] = road.coords[i];
       const length = Math.hypot(bx - ax, by - ay);
+      if (length <= 6) continue;
+      const tx = (bx - ax) / length, tz = (ay - by) / length;
       for (let d = 6; d < length; d += 12) {
         for (const side of [-1, 1]) {
-          const off = side * (road.width / 2 + 0.5);
-          const x = ax + (bx - ax) * d / length - (by - ay) / length * off;
-          const z = -(ay + (by - ay) * d / length + (bx - ax) / length * off);
-          if (Math.hypot(x, z) < 190 && !walk.blocked(x, z)) spots.push({ position: new THREE.Vector3(x, walk.ground(x, z), z), name: road.name ?? '' });
+          const nx = tz * side, nz = -tx * side;
+          const off = road.width / 2 + .5;
+          const x = ax + tx * d + nx * off, z = -ay + tz * d + nz * off;
+          if (Math.hypot(x, z) >= 190 || !walk.collision.clearFixed({ x, z }, .4)) continue;
+
+          // Réserver un arrêt côté chaussée et une approche dans l'axe de la rue.
+          const inset = .5 + Math.min(1.25, road.width / 2);
+          const stopX = x - nx * inset, stopZ = z - nz * inset;
+          const clear = (offset: number) => {
+            const px = stopX + tx * offset, pz = stopZ + tz * offset;
+            // Enveloppe de la moto, avec marge entre les échantillons espacés de 50 cm.
+            return walk.collision.clearFixed({ x: px, z: pz }, BIKE_RADIUS + BIKE_OFFSETS[2] + .4)
+              && !walk.blocked(px + nx * .65, pz + nz * .65)
+              && !walk.blocked(px - nx * .65, pz - nz * .65);
+          };
+          if (!clear(0)) continue;
+          const approach = (direction: number) => {
+            for (let step = .5; step <= 4; step += .5) if (!clear(step * direction)) return false;
+            return true;
+          };
+          if (!approach(-1) && (d + 4 > length || !approach(1))) continue;
+          spots.push({ position: new THREE.Vector3(x, walk.ground(x, z), z), name: road.name ?? '' });
         }
       }
     }
@@ -68,14 +89,14 @@ function roadside(district: District, walk: Awaited<ReturnType<typeof createWalk
 
 export function createShift(
   characters: GLTF[], moto: THREE.Object3D, loaded: THREE.Object3D, district: District, walk: Awaited<ReturnType<typeof createWalk>>,
-  camera: THREE.PerspectiveCamera, traffic: ReturnType<typeof createTraffic>, events: Events, signal: AbortSignal,
+  camera: THREE.PerspectiveCamera, events: Events, signal: AbortSignal,
 ) {
   const spots = roadside(district, walk);
   // destinations : le bord de rue le plus proche d'un lieu nommé
   const places: Spot[] = district.pois.filter((p) => p.name).flatMap((p) => {
     const at = new THREE.Vector3(p.x, 0, -p.y);
-    const near = spots.reduce((a, b) => (b.position.distanceTo(at) < a.position.distanceTo(at) ? b : a));
-    return near.position.distanceTo(at) < 30 ? [{ position: near.position, name: p.name! }] : [];
+    const near = spots.reduce<Spot | undefined>((a, b) => (!a || b.position.distanceTo(at) < a.position.distanceTo(at) ? b : a), undefined);
+    return near && near.position.distanceTo(at) < 30 ? [{ position: near.position, name: p.name! }] : [];
   });
 
   const object = new THREE.Group();
@@ -206,7 +227,9 @@ export function createShift(
   }
 
   function reset() {
-    speed = time = earned = fuel = rides = jolt = 0;
+    speed = time = earned = fuel = rides = jolt = crashed = 0;
+    walk.collision.reset();
+    inHole = undefined;
     over = false;
     ride = talk = null;
     shownHud = shownGoal = '';
@@ -239,15 +262,18 @@ export function createShift(
     camera.position.y += Math.sin(jolt * 40) * jolt * 0.12;
   }
 
-  function hit(damage: number, text: string) {
-    if (crashed > 0) return;
+  function hit(force: number) {
+    if (crashed > 0 || force < 2.5 || talk) return;
     crashed = 1.5;
-    if (ride) { ride.comfort = Math.max(0, ride.comfort - damage); say(t('Client', 'Passenger'), text, 2.5); }
+    jolt = Math.max(jolt, .3);
+    const damage = Math.min(7, Math.round(force));
+    if (ride) ride.comfort = Math.max(0, ride.comfort - damage);
+    say(ride ? t('Client', 'Passenger') : t('Moto', 'Bike'), t('Doucement, ça ne passe pas.', 'Easy, there’s no room.'), 1.5);
   }
 
   /** Secousse d'un nid-de-poule : plus on arrive vite, plus le client souffre et plus la moto ralentit. */
   function bump(radius: number) {
-    const force = Math.abs(speed) / MAX;
+    const force = Math.abs(speed) / BIKE_MAX;
     jolt = 0.25 + 0.75 * force * radius;
     if (ride) {
       ride.comfort = Math.max(0, ride.comfort - Math.round(4 + 14 * force * radius));
@@ -262,46 +288,30 @@ export function createShift(
 
   const down = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
 
-  const axis = new THREE.Vector3();
   function drive(dt: number) {
     const push = Math.hypot(stick.x, stick.y) > 0.2 ? stick : { x: 0, y: 0 };
-    const gas = talk ? 0 : THREE.MathUtils.clamp(down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') - push.y, -1, 1);
+    const gas = THREE.MathUtils.clamp(down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') - push.y, -1, 1);
     const steer = THREE.MathUtils.clamp(down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + push.x, -1, 1);
-    if (talk) speed = 0;
-    else if (down('Space') || braking || (gas < 0 && speed > 0.1)) speed = Math.max(0, speed - BRAKE * dt);
-    else if (gas) speed = THREE.MathUtils.clamp(speed + gas * ACCEL * dt, -BACK, MAX);
-    else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2 * dt);
+    const brake = !!down('Space') || braking;
+    const motion = talk ? { speed: 0, distance: 0 } : driveSpeed(speed, gas, brake, dt);
+    speed = motion.speed;
+    const pace = dt > 0 ? motion.distance / dt : 0;
     // on tourne d'autant mieux qu'on roule, un peu moins vite à pleine vitesse
-    heading -= steer * THREE.MathUtils.clamp(speed / 3, -1, 1) * (2.2 - Math.abs(speed) * 0.08) * dt;
+    const turn = -steer * THREE.MathUtils.clamp(pace / 3, -1, 1) * (2.2 - Math.abs(pace) * 0.08) * dt;
+    const step = { x: -Math.sin(heading + turn / 2) * motion.distance, z: -Math.cos(heading + turn / 2) * motion.distance };
+    heading += turn;
+    const p = bike.position;
+    const result = walk.collision.move(p, step, { radius: BIKE_RADIUS, offsets: BIKE_OFFSETS, yaw: heading }, dt);
+    if (result.impact && !result.recovered && dt > 0) {
+      hit(result.impact / dt);
+      speed *= Math.min(1, result.travel / Math.max(.001, Math.abs(motion.distance)));
+    }
+    if (result.recovered) speed = 0;
     bike.rotation.y = heading;
-    bike.rotation.z = -steer * speed / MAX * 0.25;   // la moto penche dans les virages
-
-    const step = forward().multiplyScalar(speed * dt);
-    const p = bike.position, before = p.clone();
-    if (!walk.blocked(p.x + step.x, p.z + step.z)) { p.x += step.x; p.z += step.z; }
-    else {
-      if (Math.abs(speed) > 4) hit(20, t('Aïe ! Le mur !', 'Ouch! The wall!'));
-      speed *= Math.max(0, 1 - 4 * dt);
-      if (!walk.blocked(p.x + step.x, p.z)) p.x += step.x;
-      else if (!walk.blocked(p.x, p.z + step.z)) p.z += step.z;
-    }
-    for (const v of traffic.vehicles) {
-      // contour allongé dans l'axe du véhicule : la moto peut se faufiler entre les files
-      const o = v.object.position;
-      if (Math.hypot(o.x - p.x, o.z - p.z) > v.size) continue;
-      axis.set(0, 0, -1).applyQuaternion(v.object.quaternion);
-      const long = v.size / 2 + 0.5, wide = v.size < 3 ? 0.55 : 1.15;
-      const depth = (x: number, z: number) => Math.max(
-        Math.abs((x - o.x) * axis.x + (z - o.z) * axis.z) / long, Math.abs((x - o.x) * -axis.z + (z - o.z) * axis.x) / wide);
-      // on ne bloque que ce qui rapproche : on peut toujours se dégager
-      if (depth(p.x, p.z) < 1 && depth(p.x, p.z) < depth(before.x, before.z)) {
-        if (Math.abs(speed) > 2) hit(25, t('Attention ! Tu veux nous tuer ?', 'Watch out! Are you trying to kill us?'));
-        p.x = before.x; p.z = before.z;
-        speed = -Math.sign(speed) * 0.8;
-        break;
-      }
-    }
-    fuel += Math.hypot(p.x - before.x, p.z - before.z) * FUEL;
+    bike.rotation.z = -steer * speed / BIKE_MAX * 0.25;
+    p.x = result.position.x;
+    p.z = result.position.z;
+    fuel += result.travel * FUEL;
     const hole = potholes.at(p.x, p.z);
     if (hole && hole !== inHole && Math.abs(speed) > SLOW) bump(hole.radius);
     inHole = hole;
@@ -349,6 +359,7 @@ export function createShift(
     time += dt;
     crashed -= dt;
     if (noteLeft > 0 && (noteLeft -= dt) <= 0 && note && !talk) events.onDialogue(null);
+    walk.collision.update(clients.map((client) => client.position));
     drive(dt);
     jolt = Math.max(0, jolt - 2.5 * dt);
     solo.position.y = duo.position.y = Math.abs(Math.sin(jolt * 30)) * jolt * 0.18;

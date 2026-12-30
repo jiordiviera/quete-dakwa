@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { createCrowd, Blocked } from './crowd';
 import type { Save } from './save';
+import { createStreetCollision } from './streetCollision.ts';
+import { approachVelocity, WALK, RUN } from './movement.ts';
 
 type Point = [number, number];
 type Polygon = { ext: Point[]; holes?: Point[][] };
 type District = { buildings: Polygon[]; sidewalk: Polygon[]; lines: { kind: string; coords: Point[] }[] };
 
-const WALK = 1.5, RUN = 4.5;      // m/s
 const RADIUS = 0.35;              // m, épaisseur du personnage
 const FRONT = 0.9;                // m, étals et vitrines qui dépassent des façades
 const CAMERA_MARGIN = 0.5;        // m, écart entre la caméra et une façade
@@ -32,8 +33,7 @@ function inside(shapes: ReturnType<typeof shape>[], x: number, y: number) {
   });
 }
 
-// Recovery for legacy saves only. The regular movement/camera and mission
-// positions are unchanged.
+// Recherche courte au chargement d'une sauvegarde recouverte par un accessoire de mission.
 export function exitStreetProp(x:number,z:number,blocked:Blocked) {
   for (let r=.15;r<=1.50;r+=.15) for(let i=0;i<16;i++){
     const a=i*Math.PI/8, px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;
@@ -44,7 +44,7 @@ export function exitStreetProp(x:number,z:number,blocked:Blocked) {
 
 export async function createWalk(
   crowd: ReturnType<typeof createCrowd>, camera: THREE.PerspectiveCamera, controls: OrbitControls,
-  dom: HTMLElement, spawn: Save, signal: AbortSignal, data: District,
+  dom: HTMLElement, spawn: Save, signal: AbortSignal, data: District, districtModel?: THREE.Object3D,
 ) {
   const buildings = data.buildings.map(shape), sidewalks = data.sidewalk.map(shape);
   const walls = data.lines.filter((l) => l.kind === 'wall').flatMap((l) => l.coords.slice(1).map((b, i) =>
@@ -59,7 +59,9 @@ export async function createWalk(
 
   const player = new THREE.Object3D();
   crowd.plan(blocked, (x, z) => inside(sidewalks, x, -z));
+  const collision = createStreetCollision(blocked, crowd.walkers, districtModel);
   const keys = new Set<string>();
+  let velocity = { x: 0, z: 0 }, travel = 0;
   let active = false, yaw = spawn.yaw, pitch = 0.14, distance = 4.1, drag: number[] | null = null;
   let stick = { x: 0, y: 0 };   // joystick tactile
   player.position.set(spawn.x, 0, spawn.z);
@@ -92,6 +94,8 @@ export async function createWalk(
   function setActive(on: boolean) {
     if (on === active) return;
     active = on;
+    velocity = { x: 0, z: 0 };
+    collision.reset();
     if (on) { saved.position.copy(camera.position); saved.target.copy(controls.target); }
     else { camera.position.copy(saved.position); controls.target.copy(saved.target); }
     controls.enabled = !on;
@@ -101,29 +105,35 @@ export async function createWalk(
   const down = (...codes: string[]) => (codes.some((c) => keys.has(c)) ? 1 : 0);
 
   function update(dt: number) {
-    crowd.update(dt, camera);
+    travel = 0;
     if (!active) { crowd.player(player.position, player.rotation.y, 0, dt); return; }
     // codes physiques : ZQSD sur AZERTY = WASD sur QWERTY
-    const push = Math.hypot(stick.x, stick.y) > 0.2 ? stick : { x: 0, y: 0 };   // zone morte
+    const magnitude = Math.hypot(stick.x, stick.y);
+    const push = magnitude > 0.2 ? stick : { x: 0, y: 0 };
     const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') - push.y;
     const side = down('KeyD') - down('KeyA') + push.x;
-    const running = !!down('ShiftLeft', 'ShiftRight') || Math.hypot(push.x, push.y) > 0.95;
+    const running = !!down('ShiftLeft', 'ShiftRight') || magnitude > 0.95;
     yaw += (down('ArrowLeft') - down('ArrowRight')) * 1.8 * dt;
-    const move = new THREE.Vector2(side, -forward);  // repère caméra (x, z)
-    const y = inside(sidewalks, player.position.x, -player.position.z) ? SIDEWALK : 0;
-    if (move.lengthSq()) {
-      const speed = running ? RUN : WALK;
-      move.normalize().rotateAround(new THREE.Vector2(), -yaw).multiplyScalar(speed * dt);
-      const p = player.position;
-      if (!blocked(p.x + move.x, p.z)) p.x += move.x;  // axes séparés : on glisse le long des murs
-      if (!blocked(p.x, p.z + move.y)) p.z += move.y;
-      const heading = Math.atan2(-move.x, -move.y);
-      const turn = Math.atan2(Math.sin(heading - player.rotation.y), Math.cos(heading - player.rotation.y));
-      player.rotation.y += turn * Math.min(1, dt * 12);
+    const input = new THREE.Vector2(side, -forward);
+    const target = input.clampLength(0, 1).rotateAround(new THREE.Vector2(), -yaw).multiplyScalar(running ? RUN : WALK);
+    const motion = approachVelocity(velocity, { x: target.x, z: target.y }, dt);
+    const p = player.position;
+    const result = collision.move(p, motion.displacement, { radius: RADIUS, offsets: [0], yaw: 0 }, dt);
+    const movedX = result.position.x - p.x, movedZ = result.position.z - p.z;
+    travel = result.travel;
+    velocity = motion.velocity;
+    if (result.recovered) velocity = { x: 0, z: 0 };
+    else if (result.impact && dt > 0) {
+      velocity.x = Math.sign(velocity.x) * Math.max(0, Math.min(Math.abs(velocity.x), movedX * Math.sign(velocity.x) / dt));
+      velocity.z = Math.sign(velocity.z) * Math.max(0, Math.min(Math.abs(velocity.z), movedZ * Math.sign(velocity.z) / dt));
     }
-    player.position.y = y;
-    const pace = move.lengthSq() ? (running ? RUN : WALK) : 0;
-    crowd.player(player.position, player.rotation.y, pace, dt);
+    if (travel > 0 && !result.recovered) {
+      const heading = Math.atan2(-movedX, -movedZ);
+      const turn = Math.atan2(Math.sin(heading - player.rotation.y), Math.cos(heading - player.rotation.y));
+      player.rotation.y += turn * (1 - Math.exp(-12 * dt));
+    }
+    p.set(result.position.x, ground(result.position.x, result.position.z), result.position.z);
+    crowd.player(p, player.rotation.y, dt > 0 ? travel / dt : 0, dt);
 
     const head = player.position.clone().add(new THREE.Vector3(0, 1.32, 0));
     const offset = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -141,6 +151,8 @@ export async function createWalk(
 
   /** Pose le joueur et tourne la caméra vers ce qu'il doit voir. */
   function place(x: number, z: number, look: THREE.Vector3) {
+    velocity = { x: 0, z: 0 };
+    collision.reset();
     player.position.set(x, 0, z);
     yaw = Math.atan2(x - look.x, z - look.z);
     player.rotation.y = yaw;
@@ -157,11 +169,7 @@ export async function createWalk(
     const {x,z}=player.position;
     const exit=exitStreetProp(x,z,blocked);
     if(exit){player.position.set(exit.x,ground(exit.x,exit.z),exit.z);return;}
-    // Never trap a historic save if a narrow passage has no nearby exit.
-    for(let i=streetObstacles.length-1;i>=0;i--){
-      const b=streetObstacles[i];
-      if(x>b.min.x-RADIUS&&x<b.max.x+RADIUS&&z>b.min.y-RADIUS&&z<b.max.y+RADIUS)streetObstacles.splice(i,1);
-    }
+    // Le solveur peut chercher plus loin au premier déplacement.
   }
-  return { player, update, place, setActive, blocked, ground, addStreetObstacles, get active() { return active; } };
+  return { player, update, place, setActive, blocked, ground, addStreetObstacles, get active() { return active; }, collision, get travel() { return travel; } };
 }
