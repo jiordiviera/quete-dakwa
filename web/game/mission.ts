@@ -11,7 +11,7 @@ type State = { step: Step; money: number; rode: boolean; fragile: boolean; ran: 
 const FRAGILE_BONUS = 300, WEAR_DISTANCE = 30; // bonus perdu après 30 m réellement courus
 const basketBonus = (ran: number) => Math.max(0, FRAGILE_BONUS - 50 * Math.floor(ran / 5));
 
-export type Hud = { money: number; objective: string; info?: string; cargo?: string; nav?: string; speed?: number };
+export type Hud = { money: number; objective: string; info?: string; cargo?: string; nav?: string; incident?: string; speed?: number };
 
 const KEY = 'quete-dakwa:mission';
 const START: State = { step: 'offre', money: 1000, rode: false, fragile: false, ran: 0, credit: 0 };

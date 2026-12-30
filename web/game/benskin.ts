@@ -7,6 +7,7 @@ import type { Dialogue } from './interact';
 import { num, t } from './lang.ts';
 import type { Hud } from './mission';
 import { createPotholes, roughness } from './potholes.ts';
+import { freshAccidents, impactConsequence, immobilized, readAccidents, tickAccidents } from './accidents.ts';
 import { BIKE_MAX, driveSpeed, type Point2 } from './movement.ts';
 import type { createWalk } from './walk';
 
@@ -172,7 +173,8 @@ export function createShift(
 
   let save = readBank(long ? tourData : classicBank);
   let clients: Client[] = [];
-  let speed = 0, heading = 0, time = 0, earned = 0, fuel = 0, rides = 0, crashed = 0;
+  let speed = 0, heading = 0, time = 0, earned = 0, fuel = 0, rides = 0;
+  let accidents = freshAccidents();
   let end: DayEnd | null = null;
   let ride: Ride | null = null;
   let contract: Contract = 'available';
@@ -188,7 +190,7 @@ export function createShift(
   function checkpoint() {
     if (!long) return;
     const state: TourSave = {
-      ...save, version: 1, circuit: circuitId, time, earned, fuel, rides, wait, contract, end,
+      ...save, version: 1, circuit: circuitId, time, earned, fuel, rides, wait, contract, end, accidents,
       pose: { x: bike.position.x, z: bike.position.z, heading },
       ride: ride && { stop: ride.to.id, profile: ride.profile.id, price: ride.price, comfort: ride.comfort, left: ride.left },
     };
@@ -373,7 +375,7 @@ export function createShift(
     talk = null;
     events.onDialogue(null);
     events.onGoal(null);
-    end = settleDay(save, rides, earned, fuel);
+    end = settleDay(save, rides, earned, fuel, accidents.repairs);
     if (long) checkpoint();
     else {
       save = { day: save.day + 1, savings: end.savings };
@@ -384,7 +386,8 @@ export function createShift(
 
   function reset() {
     if (long && end) save = { day: end.day + 1, savings: end.savings };
-    speed = time = earned = fuel = rides = jolt = crashed = wait = profileIndex = 0;
+    speed = time = earned = fuel = rides = jolt = wait = profileIndex = 0;
+    accidents = freshAccidents();
     walk.collision.reset();
     end = ride = talk = null;
     contract = circuit ? 'available' : 'declined';
@@ -411,6 +414,7 @@ export function createShift(
 
   function resume(state: TourSave) {
     ({ time, earned, fuel, rides, wait, contract, end } = state);
+    accidents = readAccidents(state.accidents) ?? freshAccidents();
     heading = state.pose.heading;
     bike.position.set(state.pose.x, walk.ground(state.pose.x, state.pose.z), state.pose.z);
     bike.rotation.y = heading;
@@ -441,13 +445,22 @@ export function createShift(
     camera.position.y += Math.sin(jolt * 40) * jolt * 0.12;
   }
 
-  function hit(force: number) {
-    if (crashed > 0 || force < 2.5 || talk) return;
-    crashed = 1.5;
-    jolt = Math.max(jolt, .3);
-    const damage = Math.min(7, Math.round(force));
-    if (ride) ride.comfort = Math.max(0, ride.comfort - damage);
-    say(ride ? t('Client', 'Passenger') : t('Moto', 'Bike'), t('Doucement, ça ne passe pas.', 'Easy, there’s no room.'), 1.5);
+  function hit(force: number, own: number) {
+    if (talk) return false;
+    const consequence = impactConsequence(accidents, force, own);
+    if (consequence.kind === 'none') return false;
+    accidents = consequence.state;
+    const major = consequence.kind === 'major';
+    jolt = Math.max(jolt, major ? .95 : .3);
+    if (ride) ride.comfort = Math.max(0, ride.comfort - consequence.comfort);
+    if (major) {
+      speed = 0;
+      const message = consequence.fee
+        ? t(`Choc important. Arrêt de sécurité et réparation : ${francs(consequence.fee)}.`, `Heavy collision. Safety stop and repair: ${francs(consequence.fee)}.`)
+        : t('Choc important. Arrêt de sécurité ; plafond de réparation atteint.', 'Heavy collision. Safety stop; repair cap reached.');
+      say(t('Moto endommagée', 'Damaged bike'), message, 4);
+    } else say(ride ? t('Client', 'Passenger') : t('Moto', 'Bike'), t('Doucement, ça ne passe pas.', 'Easy, there’s no room.'), 1.5);
+    return major;
   }
 
   /** Secousse d'un nid-de-poule : plus on arrive vite, plus le client souffre et plus la moto ralentit. */
@@ -472,7 +485,8 @@ export function createShift(
     const gas = THREE.MathUtils.clamp(down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown') - push.y, -1, 1);
     const steer = THREE.MathUtils.clamp(down('KeyD', 'ArrowRight') - down('KeyA', 'ArrowLeft') + push.x, -1, 1);
     const brake = !!down('Space') || braking;
-    const motion = talk ? { speed: 0, distance: 0 } : driveSpeed(speed, gas, brake, dt);
+    accidents = tickAccidents(accidents, dt, gas);
+    const motion = talk || immobilized(accidents) ? { speed: 0, distance: 0 } : driveSpeed(speed, gas, brake, dt);
     speed = motion.speed;
     const pace = dt > 0 ? motion.distance / dt : 0;
     // on tourne d'autant mieux qu'on roule, un peu moins vite à pleine vitesse
@@ -481,8 +495,9 @@ export function createShift(
     heading += turn;
     const p = bike.position;
     const result = walk.collision.move(p, step, { radius: BIKE_RADIUS, offsets: BIKE_OFFSETS, yaw: heading }, dt, driven);
+    let major = false;
     if (result.impact && !result.recovered && dt > 0) {
-      hit(result.impact / dt);
+      major = hit(result.impact / dt, Math.abs(pace));
       speed *= Math.min(1, result.travel / Math.max(.001, Math.abs(motion.distance)));
     }
     if (result.recovered) speed = 0;
@@ -499,6 +514,7 @@ export function createShift(
       }
     }
     p.y = walk.ground(p.x, p.z);
+    if (major) checkpoint();
     if (ride && p.y > 0 && Math.abs(speed) > 4) ride.comfort = Math.max(0, ride.comfort - 4 * dt);
   }
 
@@ -579,7 +595,12 @@ export function createShift(
       : close ? t('Approchez au pas', 'Approach slowly')
       : hasGuide ? t('Suivez le repère sur la chaussée', 'Follow the marker on the road')
         : to ? t('Rejoignez une chaussée dégagée', 'Return to a clear street') : undefined;
-    const next = { money: earned, objective, info, cargo, nav, speed: Math.round(Math.abs(speed) * 3.6) };
+    const incident = immobilized(accidents)
+      ? accidents.paused > 0
+        ? t(`Arrêt de sécurité · ${Math.ceil(accidents.paused)} s`, `Safety stop · ${Math.ceil(accidents.paused)} s`)
+        : t('Relâchez l’accélérateur pour repartir', 'Release the throttle to move again')
+      : accidents.repairs ? t(`Réparations du jour · ${francs(accidents.repairs)}`, `Today’s repairs · ${francs(accidents.repairs)}`) : undefined;
+    const next = { money: earned, objective, info, cargo, nav, incident, speed: Math.round(Math.abs(speed) * 3.6) };
     const key = JSON.stringify(next);
     if (key !== shownHud) { shownHud = key; events.onHud(next); }
 
@@ -600,7 +621,6 @@ export function createShift(
   function update(dt: number) {
     if (end) return;
     if (!talk) time += dt;
-    crashed -= dt;
     if (noteLeft > 0 && (noteLeft -= dt) <= 0 && !talk) events.onDialogue(null);
     const idleAction = dayAction(time, limit, !!ride || contractActive(contract));
     if (idleAction === 'settle') { clearClients(); finish(); return; }
@@ -614,7 +634,7 @@ export function createShift(
     drive(dt);
     jolt = Math.max(0, jolt - 2.5 * dt);
     solo.position.y = duo.position.y = Math.abs(Math.sin(jolt * 30)) * jolt * 0.18;
-    const stopped = Math.abs(speed) < STOPPED;
+    const stopped = Math.abs(speed) < STOPPED && !immobilized(accidents);
     const special = contractStop();
     if (ride) {
       ride.left -= dt;
