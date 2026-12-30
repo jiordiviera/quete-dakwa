@@ -110,7 +110,7 @@ def _goods(mb, e, s0, s1, r):
             x += w + 0.06
 
 
-def _shopfront(mb, e, r, gh, signs, poi_slots, paint, detailed=False):
+def _shopfront(mb, e, r, gh, signs, poi_slots, paint, detailed=False, shops=None):
     """Ground floor split into commercial units."""
     margin = 0.35; s = margin
     while s < e.L - margin - 1.8:
@@ -135,6 +135,7 @@ def _shopfront(mb, e, r, gh, signs, poi_slots, paint, detailed=False):
             _awning(mb, e, s + 0.08, s + w - 0.08, min(gh-0.25, 3.05), r)
         sign_z = min(gh - 0.05, 3.15)
         poi = poi_slots.pop(0) if poi_slots else None
+        text = None
         if poi or r.random() < 0.6:
             bg = lin(r.choice(SIGNBG)); hh = r.uniform(0.5, 0.8)
             e.slab(mb, s+0.15, s+w-0.15, sign_z, sign_z+hh, 0.0, 0.12, M('paint'), bg)
@@ -150,6 +151,8 @@ def _shopfront(mb, e, r, gh, signs, poi_slots, paint, detailed=False):
         if detailed:
             import hero_facades
             hero_facades.shop(mb,e,s0,s1,kind,gh,hero_facades.colour(e,s))
+        if shops is not None:
+            shops.append((e, s0, s1, kind, text, bool(poi)))
         s += w
 
 
@@ -330,8 +333,8 @@ def _unfinished_top(mb, b, H, r):
             mb.cyl((x+dx, y+dy, H+1.75), 0.012, 0.75, M('metal'), lin('#6B3A24'), seg=4)
 
 
-def build_buildings(data, cfg, hero_ids=frozenset()):
-    root = coll('BUILDINGS', coll('CITY_STATIC'))
+def build_buildings(data, cfg, hero_ids=frozenset(), *, collect_facade=None):
+    root = coll('BUILDINGS', coll('CITY_STATIC')) if collect_facade is None else None
     signs, info, counts = [], [], {}
     pois_named = [p for p in data['pois'] if p['name']]
     for b in data['buildings']:
@@ -352,6 +355,7 @@ def build_buildings(data, cfg, hero_ids=frozenset()):
         if style == 'modern': paint = lin(r.choice(['#E6E3DA', '#C9CDCB', '#D8CDB4']))
         frame = lin(r.choice(['#F1EDE2', '#3B3D40', '#6B4A35', '#315A43', '#E9E4D4', '#2F4F74']))
         mb = MB(f"BLD_{b['osm_id']}")
+        shops = [] if collect_facade is not None else None
         _walls(mb, ext, b, H, gh, fh, levels, paint, r, b['edges'])
         for hole in b['holes']: _walls(mb, hole, b, H, gh, fh, levels, paint, r, [], hole=True)
         # POIs attached to this building (inside or within 9 m) claim signs on its street facades
@@ -368,7 +372,7 @@ def build_buildings(data, cfg, hero_ids=frozenset()):
             street = commercial and info_e['road_dist'] < 17 and e.L > 2.8
             detailed = b['osm_id'] in hero_ids and info_e['road_dist'] < 17
             if street:
-                _shopfront(mb, e, r, gh, signs, slots, paint, detailed)
+                _shopfront(mb, e, r, gh, signs, slots, paint, detailed, shops)
             elif style == 'house' and info_e['road_dist'] < 25 and e.L > 4:
                 _house_front(mb, e, r, frame)
             if style == 'house':
@@ -384,9 +388,13 @@ def build_buildings(data, cfg, hero_ids=frozenset()):
             _parapet(mb, ext, H, paint, r, 0.45 if style == 'kiosk' else r.uniform(0.6, 1.1))
             if style == 'unfinished': _unfinished_top(mb, b, H, r)
             elif style != 'kiosk': _roof_props(mb, b, H, r, levels)
-        mb.finish(root, props={'osm_id': b['osm_id'], 'osm_type': b['osm_type'], 'typology': style, 'levels': levels,
-                               'height_m': round(H, 2), 'height_provenance': b['height_src'], 'footprint_provenance': 'VERIFIED(OSM)',
-                               'facade_provenance': 'ARTISTIC'})
+        if collect_facade is not None:
+            collect_facade(b, mb, paint, shops)
+            mb.bm.free()
+        else:
+            mb.finish(root, props={'osm_id': b['osm_id'], 'osm_type': b['osm_type'], 'typology': style, 'levels': levels,
+                                   'height_m': round(H, 2), 'height_provenance': b['height_src'], 'footprint_provenance': 'VERIFIED(OSM)',
+                                   'facade_provenance': 'ARTISTIC'})
         info.append({'osm_id': b['osm_id'], 'style': style, 'H': H, 'commercial': commercial})
     log(f"buildings {len(info)} {counts}; signs {len(signs)}; unplaced named POIs {len(pois_named)}")
     return signs, info, pois_named
