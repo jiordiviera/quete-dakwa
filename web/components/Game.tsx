@@ -137,6 +137,7 @@ export default function Game() {
           {hud.info && <p className="text-sm text-sable tabular-nums">{hud.info}</p>}
           {hud.cargo && <p className="mt-1 text-xs text-taxi font-semibold">{hud.cargo}</p>}
           {hud.nav && <p className="mt-1 text-sm text-sable">{hud.nav}</p>}
+          {hud.incident && <p role="status" className="mt-2 border-l-2 border-taxi bg-taxi/10 px-2 py-1 text-sm font-semibold text-taxi">{hud.incident}</p>}
           {(typeof hud.speed === "number" || goal) && (
             <div className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
               {typeof hud.speed === "number" && <span className="font-titre text-xl font-bold tabular-nums">{hud.speed} km/h</span>}
@@ -163,6 +164,7 @@ export default function Game() {
             <dl className="my-3 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
               <dt>{dayEnd.rides} {tr("course", "ride")}{dayEnd.rides > 1 ? "s" : ""}</dt><dd className="text-right">{num(dayEnd.earned)} F</dd>
               <dt>{tr("Essence", "Fuel")}</dt><dd className="text-right">- {num(dayEnd.fuel)} F</dd>
+              {!!dayEnd.repairs && <><dt>{tr("Réparations", "Repairs")}</dt><dd className="text-right">- {num(dayEnd.repairs)} F</dd></>}
               <dt>{tr("Versement", "Owner’s due")}</dt><dd className="text-right">- {num(dayEnd.owed)} F</dd>
               <dt className="border-t border-white/20 pt-2 font-bold">{dayEnd.left < 0 ? tr("Il vous manque", "You are short") : tr("Pour vous", "Yours to keep")}</dt>
               <dd className="border-t border-white/20 pt-2 text-right font-bold text-taxi">{num(Math.abs(dayEnd.left))} F</dd>

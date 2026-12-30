@@ -1,3 +1,5 @@
+import { readAccidents, type AccidentState } from './accidents.ts';
+
 export const CLASSIC_DAY = 360;
 export const TOUR_DAY = 660;
 export const OWNER_DUE = 2000;
@@ -59,7 +61,7 @@ export function contractActive(state: Contract) {
 }
 
 export type Bank = { day: number; savings: number };
-export type DayEnd = Bank & { rides: number; earned: number; fuel: number; owed: number; left: number };
+export type DayEnd = Bank & { rides: number; earned: number; fuel: number; owed: number; left: number; repairs?: number };
 export type TourSave = Bank & {
   version: 1;
   circuit: string;
@@ -72,12 +74,13 @@ export type TourSave = Bank & {
   pose: { x: number; z: number; heading: number };
   ride: { stop: number; profile: Profile['id']; price: number; comfort: number; left: number } | null;
   end: DayEnd | null;
+  accidents?: AccidentState;
 };
 
-export function settleDay(bank: Bank, rides: number, earned: number, fuel: number): DayEnd {
+export function settleDay(bank: Bank, rides: number, earned: number, fuel: number, repairs = 0): DayEnd {
   const petrol = Math.round(fuel);
-  const left = earned - petrol - OWNER_DUE;
-  return { day: bank.day, rides, earned, fuel: petrol, owed: OWNER_DUE, left, savings: bank.savings + left };
+  const left = earned - petrol - OWNER_DUE - repairs;
+  return { day: bank.day, rides, earned, fuel: petrol, owed: OWNER_DUE, left, savings: bank.savings + left, ...(repairs ? { repairs } : {}) };
 }
 
 export function dayAction(time: number, limit: number, inProgress: boolean) {
@@ -98,6 +101,8 @@ export function readTour(value: unknown, circuit: string, hasStop: (stop: number
     || ![s.time, s.wait, s.earned, s.fuel, s.rides].every(nonnegative)
     || !Number.isSafeInteger(s.earned) || !Number.isSafeInteger(s.rides) || s.wait > WAIT_SECONDS
     || readBank(s).day !== s.day || readBank(s).savings !== s.savings) return null;
+  const accidents = readAccidents(s.accidents);
+  if (!accidents) return null;
   if (s.ride !== null) {
     const r = s.ride;
     if (!r || contractActive(s.contract) || !Number.isInteger(r.stop) || !hasStop(r.stop)
@@ -106,7 +111,8 @@ export function readTour(value: unknown, circuit: string, hasStop: (stop: number
   }
   if (s.end !== null) {
     if (!s.end || s.time < TOUR_DAY || s.ride || contractActive(s.contract)) return null;
-    const end = settleDay(s, s.rides, s.earned, s.fuel);
+    const end = settleDay(s, s.rides, s.earned, s.fuel, accidents.repairs);
+    if ((s.end.repairs ?? 0) !== accidents.repairs) return null;
     if ((Object.keys(end) as (keyof DayEnd)[]).some((key) => s.end![key] !== end[key])) return null;
   }
   return s;
