@@ -35,3 +35,21 @@ test('la commande supplémentaire affiche trois bouteilles puis paie le taximan 
   await expect(page.getByText('Rapportez les bouteilles au chargeur.')).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('quete-dakwa:mission')!))).toMatchObject({step:'eau-retour', money:750});
 });
+
+test('le rendu réaliste se compile et charge la texture GPU dans le quartier jouable', async ({page}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Chargement 3D complet sur Chromium desktop.');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => {
+    if (m.type() === 'error' && /shader|THREE\.WebGLProgram/i.test(m.text())) errors.push(m.text());
+  });
+  const texture = page.waitForResponse(r => r.url().endsWith('/art/street-grain-realism.png') && r.ok());
+  await page.goto('/jouer/?quality=auto&look=realism&ombres=0&lang=fr&fige');
+  await expect(page.getByText('Mission 1/3', {exact:true})).toBeVisible({timeout:100_000});
+  await texture;
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  await page.keyboard.press('KeyW');
+  expect(errors).toEqual([]);
+});

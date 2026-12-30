@@ -36,6 +36,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   const abort = new AbortController();
   const { signal } = abort;
   const params = new URLSearchParams(location.search);
+  const realistic = quality !== 'light' && params.get('look') !== 'original';
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const preferredDetail: SceneDetail = quality === 'light' ? 'light' : 'normal';
   let detail: SceneDetail = preferredDetail;
@@ -59,13 +60,13 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
   }, { signal });
 
   const scene = new THREE.Scene();
-  const sky = morningSky();
+  const sky = morningSky(realistic);
   scene.background = sky;
   signal.addEventListener('abort', () => sky.dispose(), {once:true});
-  const fog = new THREE.Fog('#ebcfa9', Math.min(165, profile.viewDistance * 0.4), profile.viewDistance);
+  const fog = new THREE.Fog(realistic ? '#c6d6d7' : '#ebcfa9', Math.min(165, profile.viewDistance * 0.4), profile.viewDistance);
   scene.fog = fog;   // brume : même teinte que le ciel
-  scene.add(new THREE.HemisphereLight('#d9ebf5', '#b6a08b', 1.86));
-  const sun = new THREE.DirectionalLight('#ffead0', 2.5);
+  scene.add(new THREE.HemisphereLight(realistic ? '#dcefff' : '#d9ebf5', realistic ? '#aa957c' : '#b6a08b', realistic ? 1.65 : 1.86));
+  const sun = new THREE.DirectionalLight(realistic ? '#fff0d9' : '#ffead0', realistic ? 2.85 : 2.5);
   const sunOffset = new THREE.Vector3(144, 172, 100);
   sun.position.copy(sunOffset);
   sun.castShadow = shadows;
@@ -115,7 +116,7 @@ export function createGame(container: HTMLElement, events: GameEvents, benskin =
     await new Promise((resolve) => setTimeout(resolve, 60));   // laisse la barre s'afficher avant le calcul
     if (signal.aborted) return;
     gltf.scene.updateMatrixWorld(true);
-    const groundHero = paintDistrict(gltf.scene, signal);
+    const groundHero = paintDistrict(gltf.scene, signal, realistic);
     // sol et façades vus de biais : filtrage anisotrope, sinon les textures bavent au loin
     gltf.scene.traverse((o) => {
       for (const m of [(o as THREE.Mesh).material ?? []].flat()) {
