@@ -2,6 +2,7 @@
 
 // Commandes au doigt : joystick à gauche, actions à droite. La caméra se tourne en glissant sur l'image.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { Button } from "./trelund/button";
 import { useLang } from "./useLang";
 
 const send = (name: string, detail?: unknown) => dispatchEvent(new CustomEvent(name, { detail }));
@@ -78,9 +79,9 @@ export default function TouchControls({ talk, drive }: { talk: string | null; dr
             {tr("Freiner", "Brake")}
           </button>
         )}
-        {!drive && <button type="button" className={`${button} text-sm`} onClick={() => send("quete:survol")}>{tr("Survol", "Fly over")}</button>}
+        {!drive && <Button type="button" className="select-none text-sm" onClick={() => send("quete:survol")}>{tr("Survol", "Fly over")}</Button>}
         {talk && (
-          <button type="button" className={`${button} h-16 min-w-24 text-lg`} onClick={() => send("quete:parler")}>{talk}</button>
+          <Button type="button" className="select-none h-16 min-w-24 text-lg" onClick={() => send("quete:parler")}>{talk}</Button>
         )}
       </div>
     </>

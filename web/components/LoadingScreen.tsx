@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Button } from "./trelund/button";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
 import Taxi from "./Taxi";
@@ -63,10 +64,10 @@ export default function LoadingScreen({ progress, label, done, error, drive, qua
                 : tr("Vérifiez votre connexion, puis réessayez. Le mode léger réduit les besoins graphiques, mais charge les mêmes modèles.", "Check your connection and try again. Light mode reduces graphics demands but loads the same models.")}</p>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
-            <button type="button" className="bouton" onClick={() => location.reload()}>{tr("Réessayer", "Retry")}</button>
-            {quality !== "light" && error !== "webgl" && <button type="button" className="bouton" onClick={retryLight}>
+            <Button type="button" onClick={() => location.reload()}>{tr("Réessayer", "Retry")}</Button>
+            {quality !== "light" && error !== "webgl" && <Button type="button" onClick={retryLight}>
               {tr("Réessayer en mode léger", "Retry in light mode")}
-            </button>}
+            </Button>}
           </div>
         </div>
       ) : (

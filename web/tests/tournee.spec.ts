@@ -67,7 +67,7 @@ test.beforeEach(async ({ page }) => {
 
 async function enterTour(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Léger', exact: true }).click();
+  await page.getByRole('radio', { name: 'Léger', exact: true }).click();
   await page.getByRole('link', { name: /Tournée d’Akwa · service long/ }).click();
   await expect(page).toHaveURL(/mode=tournee/, { timeout: 25_000 });
   await expect(page.getByText('Commerçant · tournée facultative', { exact: true })).toBeVisible({ timeout: 90_000 });
@@ -122,4 +122,26 @@ test('la tournée est jouable depuis le joystick tactile', async ({ page }, test
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect.poll(async () => (await savedTour(page)).fuel, { timeout: 20_000 }).toBeGreaterThan(start.fuel + .2);
   await page.screenshot({ path: testInfo.outputPath('tournee-tactile.png') });
+});
+
+test('bilan Trelund : focus modal et reprise au jour suivant', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'Scénario de focus clavier ; les contrôles mobiles sont testés ailleurs');
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 800, height: 480 });
+  await enterTour(page);
+  // Fixture pour tester seulement l’interface de bilan, pas une course simulée.
+  const saved = await savedTour(page);
+  const fixture = { ...saved, time: 660, contract: 'declined', wait: 0, earned: 1800, fuel: 100, rides: 1, ride: null,
+    end: { day: saved.day, rides: 1, earned: 1800, fuel: 100, owed: 2000, left: -300, savings: saved.savings - 300 } };
+  await page.addInitScript((state) => localStorage.setItem('quete-dakwa:benskin-tour', JSON.stringify(state)), fixture);
+  await page.reload();
+  const modal = page.getByRole('dialog', { name: 'Bilan de la journée' });
+  await expect(modal).toBeVisible({ timeout: 90_000 });
+  const next = modal.getByRole('button', { name: 'Journée suivante' });
+  await next.focus();
+  await page.keyboard.press('Tab');
+  expect(await modal.evaluate(e => e.contains(document.activeElement))).toBe(true);
+  await next.click();
+  await expect(modal).toBeHidden();
+  await expect.poll(async () => (await savedTour(page)).day).toBe(saved.day + 1);
 });

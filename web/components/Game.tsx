@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { Button } from "./trelund/button";
+import { Dialog, DialogTitle } from "./trelund/dialog";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LoadingScreen from "./LoadingScreen";
 import Taxi from "./Taxi";
@@ -117,11 +118,14 @@ export default function Game() {
   }, []);
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#b9c4cc] font-sans">
+    <div className="relative h-full overflow-hidden bg-[#b9c4cc] font-sans"
+      onKeyDown={(event) => {
+        // Le contrôle UI garde ses touches : les flèches d’un sélecteur ne conduisent pas la moto.
+        if (event.target instanceof Element && event.target.closest('button,a[href],input,select,textarea,[contenteditable="true"]')
+          && /^(Arrow|Space|Enter|Key[WAZQSDERV]|Shift)/.test(event.code)) event.stopPropagation();
+      }}>
       <div ref={container} className="absolute inset-0 [&>canvas]:block [&>canvas]:touch-none" />
-      <Link href="/" className="bouton absolute top-3 left-3 z-20 text-sm">
-        Menu
-      </Link>
+      <div className="absolute top-3 left-3 z-20"><Button href="/">Menu</Button></div>
       <LangSwitch className="absolute top-16 left-3 z-20" />
       <LoadingScreen progress={ready ? 1 : loading.progress} label={ready ? tr("C'est parti", "Let’s go") : loading.label || tr("Préparation", "Getting ready")} done={ready} error={error} drive={drive} quality={quality} />
       {ready && hud && (
@@ -153,8 +157,8 @@ export default function Game() {
         </div>
       )}
       {dayEnd && (
-        <div role="dialog" aria-label={tr("Bilan de la journée", "End of day")} className="absolute inset-0 z-10 flex items-center justify-center bg-asphalte/80 p-4">
-          <div className="panneau w-[min(360px,100%)] p-6">
+        <Dialog open onClose={() => { /* Le bilan doit être validé avant la journée suivante. */ }} size="sm">
+            <DialogTitle className="font-titre text-xl mb-2">{tr("Bilan de la journée", "End of day")}</DialogTitle>
             <p className="pastille">{tr("Fin du jour", "End of day")} {dayEnd.day}</p>
             <dl className="my-3 grid grid-cols-[1fr_auto] gap-y-1 tabular-nums">
               <dt>{dayEnd.rides} {tr("course", "ride")}{dayEnd.rides > 1 ? "s" : ""}</dt><dd className="text-right">{num(dayEnd.earned)} F</dd>
@@ -164,10 +168,9 @@ export default function Game() {
               <dd className="border-t border-white/20 pt-2 text-right font-bold text-taxi">{num(Math.abs(dayEnd.left))} F</dd>
             </dl>
             <p className="text-sm text-white/70">{dayEnd.savings < 0 ? tr("Dette : ", "Debt: ") : tr("Économies : ", "Savings: ")}{num(Math.abs(dayEnd.savings))} F CFA</p>
-            <button type="button" className="bouton mt-5 w-full text-lg"
-              onClick={() => dispatchEvent(new CustomEvent("quete:jour"))}>{tr("Journée suivante", "Next day")}</button>
-          </div>
-        </div>
+            <Button type="button" className="mt-5 w-full"
+              onClick={() => dispatchEvent(new CustomEvent("quete:jour"))}>{tr("Journée suivante", "Next day")}</Button>
+        </Dialog>
       )}
       {dialogue && (
         <div aria-live="polite" className={`panneau absolute ${touch ? "bottom-[max(9rem,33vmin)]" : "bottom-20"} left-1/2 z-[6] w-[min(520px,92vw)] ${touch ? "max-h-[45dvh]" : "max-h-[60dvh]"} -translate-x-1/2 overflow-y-auto border-l-4 border-l-taxi px-5 pt-5 pb-4`}>
@@ -176,10 +179,10 @@ export default function Game() {
           {dialogue.choices && (
             <div className="mt-3 mb-2 flex flex-col gap-3">
               {dialogue.choices.map((label, i) => (
-                <button key={label} type="button" className="bouton text-left"
+                <Button key={label} type="button" className="!justify-start text-left"
                   onClick={() => dispatchEvent(new CustomEvent("quete:choix", { detail: i }))}>
                   <span className="mr-3 inline-block min-w-6 rounded-md bg-asphalte px-1.5 text-center text-sm text-taxi">{i + 1}</span>{label}
-                </button>
+                </Button>
               ))}
             </div>
           )}
