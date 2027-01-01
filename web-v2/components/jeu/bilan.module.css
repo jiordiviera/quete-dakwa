@@ -1,0 +1,41 @@
+.bilan { width: min(1060px, 96vw); background: var(--craie); color: var(--encre); border-radius: 40px 40px 10px 10px; }
+.bilan header { background: var(--encre); color: var(--craie); padding: 22px 24px 8px; }
+.bilan h2 { font-size: 30px; }
+.bilan footer { padding: 0 24px 24px; }
+.comptes { background: var(--encre); color: var(--craie); padding: 8px 24px 20px; }
+.comptes dl div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #45494A; }
+.comptes dd { text-align: right; font-weight: 800; }
+.gain { color: var(--rose); }
+.perte { color: var(--pale); }
+.comptes p { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; }
+.comptes p b { font-size: 40px; }
+.reserve { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; }
+.somme b { font-size: clamp(48px, 8vw, 92px); }
+.somme { font-size: 20px; font-weight: 800; }
+.chemin { display: grid; grid-template-columns: repeat(50, 1fr); gap: 2px; }
+.chemin i { aspect-ratio: 1; border-radius: 1px; background: #EFDDC4; }
+.chemin i[data-pose="true"] { background: var(--rose); box-shadow: inset 0 0 0 1px var(--encre); }
+.suite, .menu { padding: 0 28px; border-radius: 30px 30px 6px 6px; }
+.suite { min-height: 64px !important; background: var(--rose); font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; font-size: 24px; }
+.menu { background: #EFDDC4; font-weight: 800; }
+
+@media (min-width: 860px), (max-height: 500px) and (min-width: 700px) {
+  .bilan { display: grid !important; grid-template-columns: 40% 1fr; grid-template-rows: auto 1fr auto; }
+  .bilan header { grid-area: 1 / 1; }
+  .bilan > div { display: contents; }
+  .comptes { grid-area: 2 / 1 / 4 / 2; }
+  .reserve { grid-area: 1 / 2 / 3 / 3; padding: 32px 40px 16px; }
+  .bilan footer { grid-area: 3 / 2; padding: 0 40px 28px; }
+}
+@media (max-height: 500px) {
+  .bilan h2 { font-size: 20px; }
+  .bilan header { padding-top: 12px; }
+  .comptes { font-size: 13px; }
+  .comptes dl div { padding: 2px 0; }
+  .comptes p { padding-top: 6px; }
+  .comptes p b { font-size: 26px; }
+  .reserve { padding-top: 12px; gap: 6px; }
+  .somme b { font-size: 36px; }
+  .chemin { display: none; }
+  .bilan footer { padding-bottom: 14px; }
+}

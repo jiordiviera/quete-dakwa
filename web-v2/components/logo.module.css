@@ -1,0 +1,7 @@
+/* La taille vient du parent : width pour le mot AKWA, font-size pour « Quête d’ ». */
+.logo {
+  display: flex; flex-direction: column; gap: .3em;
+  font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; letter-spacing: -.01em;
+}
+.logo > span { font-size: 1em; line-height: 1; }
+.logo svg { width: 100%; height: auto; display: block; }

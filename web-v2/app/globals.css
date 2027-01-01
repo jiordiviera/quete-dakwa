@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* Identité de la V2 : palette reprise de la V1. */
+@theme {
+  --color-asphalte: #292B2A;
+  --color-tropical: #315A43;
+  --color-tropical-clair: #3F7356;
+  --color-taxi: #E8B92E;
+  --color-terre: #C96E43;
+  --color-sable: #D5A06B;
+  --color-sable-pale: #F7E9DA;
+  --color-ivoire: #FFF1D8;
+  --color-gain: #9BD6A8;
+  --color-perte: #F2A883;
+
+  --text-xs: 0.8125rem;
+  --text-s: 0.9375rem;
+  --text-m: 1.0625rem;
+  --text-l: 1.375rem;
+  --text-xl: 2rem;
+  --text-xxl: 3rem;
+
+  --radius-carte: 10px;
+  --radius-panneau: 14px;
+  --shadow-panneau: 0 10px 30px rgb(0 0 0 / 0.4);
+  --spacing-tap: 48px;
+}
+
+/* Surfaces : elles changent avec l'heure du jeu (data-heure="nuit"). */
+:root {
+  --fond: #292B2A;
+  --fond-2: #373A39;
+  --texte: #FFFFFF;
+  --texte-doux: #D9D3CA;
+  --trait: #8F8B84;
+  --marque: #315A43;
+}
+
+[data-heure="nuit"] {
+  --fond: #1B1D1C;
+  --fond-2: #292B2A;
+  --texte: #FFF1D8;
+  --texte-doux: #C9BFAE;
+  --trait: #7D776D;
+  --marque: #254533;
+}
+
+@theme inline {
+  --color-fond: var(--fond);
+  --color-fond-2: var(--fond-2);
+  --color-texte: var(--texte);
+  --color-texte-doux: var(--texte-doux);
+  --color-trait: var(--trait);
+  --color-marque: var(--marque);
+  --font-sans: var(--police-texte), system-ui, sans-serif;
+  --font-titre: var(--police-titre), var(--police-texte), sans-serif;
+}
+
+body {
+  background: var(--fond);
+  color: var(--texte);
+  font-size: var(--text-m);
+  font-weight: 500;
+}
+
+:focus-visible {
+  outline: 3px solid #FFFFFF;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--color-asphalte);
+}
+
+/* Grand écran : on joue de loin, tout grandit. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  html { font-size: 20px; }
+}
+
+progress { appearance: none; overflow: hidden; border-radius: 999px; background: rgb(255 255 255 / 0.25); }
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--color-taxi); }
+progress::-moz-progress-bar { background: var(--color-taxi); }

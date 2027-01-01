@@ -1,0 +1,10 @@
+Quête d’Akwa — Avis de droits des voix synthétiques / Voice assets notice
+
+FR — Les fichiers audio de narration et de répliques (intro-local/narration.ogg et voices-local/*.ogg) sont des rendus de textes originaux par synthèse vocale ElevenLabs, utilisant une voix du créateur autorisée, une voix professionnelle de bibliothèque et une voix de narration générée. Ils sont fournis pour la lecture dans Quête d’Akwa; ils ne constituent pas une banque de voix à télécharger ou réutiliser. La licence MIT du code ne couvre pas ces enregistrements ni les droits de la voix. Aucune licence générale de redistribution, de réutilisation autonome, d’entraînement ou de clonage vocal n’est accordée par la mise à disposition du jeu. Les modèles et échantillons de voix source ne sont pas distribués. Les autres assets conservent leurs licences propres.
+
+EN — The narration and dialogue recordings (intro-local/narration.ogg and voices-local/*.ogg) are ElevenLabs synthetic speech outputs of original text, produced with the creator’s authorised voice, a professional library voice, and a generated narrator voice. These recordings are made available for playback as part of Quête d’Akwa, not as a reusable downloadable voice bank. The source-code MIT licence does not cover these recordings or voice rights. Making the game available grants no general permission for standalone redistribution, reuse, model training, or voice cloning. Source voice models and samples are not distributed. Other assets are separately licensed.
+
+ElevenLabs Terms of Service (EEA): https://elevenlabs.io/terms-of-use-eu
+Voice Library Addendum: https://elevenlabs.io/vla
+Prohibited Use Policy: https://elevenlabs.io/use-policy
+This notice does not imply affiliation, sponsorship or endorsement.

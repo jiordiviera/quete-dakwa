@@ -1,0 +1,9 @@
+/* Prologue : la scène 3D reste le décor, titres et actions « La galerie » par-dessus. */
+.intro { color: #FFF1D8; font-family: var(--police-corps, var(--police-texte)), system-ui, sans-serif; }
+.titre, .grand, .passer, .lancer { font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; line-height: 1.06; }
+.titre { font-size: 36px; }
+.grand { font-size: clamp(48px, 9vw, 96px); margin-bottom: 16px; }
+.passer, .lancer { cursor: pointer; border-radius: 30px 30px 8px 8px; }
+.passer { min-height: 48px; padding: 0 22px; background: #FFF1D8; color: #292B2A; font-size: 17px; }
+.lancer { min-height: 64px; padding: 0 30px; background: #E8B92E; color: #292B2A; font-size: 24px; }
+.intro button:focus-visible { outline: 4px solid #FFF1D8; outline-offset: 3px; box-shadow: 0 0 0 8px #292B2A; }

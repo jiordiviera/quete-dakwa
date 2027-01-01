@@ -1,0 +1,36 @@
+/* Base des panneaux « La galerie » ; chaque écran ajoute sa mise en page. */
+.panneau {
+  --encre: #292B2A; --rose: #E8B92E; --craie: #FFF1D8; --pale: #D5A06B; --bleu: #9F522E;
+  margin: auto; max-height: 94dvh; flex-direction: column; overflow: auto; line-height: 1.35;
+  font-family: var(--police-corps, var(--police-texte)), system-ui, sans-serif;
+}
+.panneau[open] { display: flex; }
+.panneau::backdrop { background: rgb(41 43 42 / .78); }
+.panneau h2, .panneau b { font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; line-height: 1.08; }
+.panneau button { cursor: pointer; min-height: 48px; }
+.panneau :focus-visible { outline: 4px solid var(--encre); outline-offset: 3px; box-shadow: 0 0 0 7px var(--craie); }
+.panneau footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.corps { display: flex; flex-direction: column; }
+
+/* Feuille standard (sac, téléphone, pause, moto…) : ivoire et encre, actions en jaune. */
+.feuille {
+  --fond: #FFF1D8; --fond-2: #EFDDC4; --texte: #292B2A; --texte-doux: #55514B; --trait: #B08A63;
+  --color-gain: #315A43; --color-perte: #9F522E; --color-taxi: #9F522E;
+  width: min(40rem, 94vw); overflow: hidden; background: var(--craie); color: var(--encre); border-radius: 40px 40px 10px 10px;
+}
+.feuille header { flex-shrink: 0; background: var(--encre); color: var(--craie); padding: 20px 24px 14px; }
+.feuille h2 { font-size: 30px; }
+.feuille .corps b { font-family: inherit; }
+.feuille .corps h3, .feuille .corps :global(.font-titre) { font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; }
+.feuille .corps { min-height: 0; overflow: auto; gap: 14px; padding: 22px 24px; }
+.feuille footer { flex-shrink: 0; justify-content: flex-end; padding: 14px 24px 22px; border-top: 2px solid #EFDDC4; }
+.feuille button[data-variante] { border: 0; border-radius: 26px 26px 8px 8px; box-shadow: none; padding-block: 10px; font-weight: 800; color: var(--encre); }
+.feuille button[data-variante="principal"] { background: var(--rose); }
+.feuille button[data-variante="secondaire"] { background: #EFDDC4; }
+@media (max-height: 500px) {
+  .feuille header { padding: 10px 24px 8px; }
+  .feuille h2 { font-size: 20px; }
+  .feuille .corps { gap: 8px; padding: 12px 20px; }
+  .feuille footer { padding: 8px 20px 12px; }
+}
+.feuille .corps button[data-variante="secondaire"] { box-shadow: inset 0 0 0 2px var(--trait); }

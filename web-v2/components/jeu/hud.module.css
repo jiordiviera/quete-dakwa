@@ -1,0 +1,97 @@
+/* « La galerie » : blanc = ce que tu as, terre = où aller, jaune = ce que tu peux faire, encre = les outils. */
+.hud {
+  --encre: #292B2A; --rose: #E8B92E; --bleu: #9F522E; --craie: #FFF1D8;
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 32px 12px 12px;
+  pointer-events: none; color: var(--encre); line-height: 1.35;
+  font-family: var(--police-corps, var(--police-texte)), system-ui, sans-serif;
+}
+.hud button { pointer-events: auto; cursor: pointer; }
+.hud :focus-visible { outline: 4px solid var(--craie); outline-offset: 3px; box-shadow: 0 0 0 8px var(--encre); }
+.hud b, .hud h2, .agir { font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; line-height: 1.06; }
+
+.haut { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.gauche { display: flex; flex-direction: column; gap: 8px; }
+.solde { display: flex; flex-direction: column; gap: 4px; min-width: 172px; padding: 12px 18px; background: var(--craie); border-radius: 30px 30px 8px 8px; font-size: 13px; font-weight: 700; }
+.solde b { font-size: 34px; }
+.solde progress { width: 100%; height: 8px; border-radius: 8px; background: #EFDDC4; }
+.solde progress::-webkit-progress-value { background: var(--bleu); }
+.solde progress::-moz-progress-bar { background: var(--bleu); }
+.plan { align-self: flex-start; }
+
+.mission { order: 3; width: 100%; max-width: 420px; padding: 14px 20px; background: var(--bleu); color: var(--craie); border-radius: 30px 30px 8px 8px; }
+.mission h2 { font-size: 26px; margin: 6px 0 4px; }
+.mission p { font-size: 15px; }
+.jour { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; font-weight: 800; }
+.pas { display: flex; gap: 3px; }
+.pas i { width: 12px; height: 8px; border-radius: 2px; background: rgb(255 241 216 / .35); }
+.pas i[data-fait="true"] { background: var(--craie); }
+.distance { font-weight: 800; }
+
+.aide { width: max-content; max-width: 100%; margin: 0 auto 10px; padding: 4px 14px; border-radius: 99px; background: rgb(41 43 42 / .85); color: var(--craie); font-size: 13px; text-align: center; }
+.bas { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.stick { pointer-events: auto; }
+.agir {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; max-width: 100%; padding: 10px 28px;
+  background: var(--rose); color: var(--encre); border-radius: 34px 34px 8px 8px; font-size: 24px;
+}
+.agir:hover:not(:disabled) { filter: brightness(1.08); }
+.agir:disabled { background: #45494A; color: #D5A06B; cursor: not-allowed; }
+.outils { display: flex; gap: 8px; }
+.outil {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 64px; min-height: 64px; padding: 8px 6px 6px;
+  background: var(--encre); color: var(--craie); border-radius: 32px 32px 6px 6px; font-size: 13px; font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .hud { padding: 24px; }
+  .mission { order: 0; width: 340px; margin-left: auto; }
+  .outil { min-width: 96px; min-height: 86px; font-size: 15px; }
+}
+@media (max-height: 500px) {
+  .hud { padding: 10px; gap: 6px; }
+  .plan, .aide, .mission p:not(.distance) { display: none; }
+  .solde { padding: 8px 14px; min-width: 150px; }
+  .solde b { font-size: 24px; }
+  .mission { order: 0; width: auto; max-width: 300px; margin-left: 0; padding: 8px 16px; }
+  .mission h2 { font-size: 20px; margin: 2px 0; }
+  .agir { min-height: 56px; font-size: 20px; }
+  .outil { min-width: 56px; min-height: 52px; }
+  .outil span, .outil kbd { display: none; }
+}
+/* Téléphone vertical : outils en icônes, à côté du solde. Les noms restent lus par les lecteurs d'écran. */
+@media (max-width: 767px) {
+  .outils { gap: 6px; }
+  .outil { min-width: 48px; min-height: 52px; }
+  .outil span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .outil kbd { display: none; }
+}
+@media (max-height: 500px) {
+  .outil span { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Conduite (Jour 2) : compteur au milieu, pédales au-dessus de l’action. */
+.client { font-weight: 700; }
+.milieu { display: flex; align-items: flex-end; min-height: 0; }
+.compteur { display: flex; flex-direction: column; gap: 2px; min-width: 150px; padding: 10px 18px; background: var(--craie); border-radius: 30px 30px 8px 8px; font-size: 13px; font-weight: 700; }
+.compteur b { font-size: 40px; }
+.compteur small { font-size: 16px; }
+.compteur progress { width: 100%; height: 8px; border-radius: 8px; background: #EFDDC4; }
+.compteur progress::-webkit-progress-value { background: var(--bleu); }
+.compteur progress::-moz-progress-bar { background: var(--bleu); }
+.commandes { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.pedales { display: flex; gap: 8px; }
+.pedale { min-width: 88px; min-height: 60px; touch-action: none; user-select: none; border-radius: 30px 30px 8px 8px; font-weight: 800; font-size: 17px; }
+.frein { background: var(--bleu); color: var(--craie); }
+.gaz { background: #315A43; color: var(--craie); }
+@media (min-width: 768px) {
+  .moto .mission { order: 0; }
+}
+@media (max-height: 500px) {
+  .moto { position: absolute; }
+  .moto .mission p:not(.distance) { display: none; }
+  .moto .mission svg { width: 128px; }
+  .compteur { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); min-width: 130px; padding: 4px 12px; font-size: 11px; text-align: center; }
+  .compteur b { font-size: 22px; }
+  .pedale { min-height: 48px; min-width: 76px; }
+  .commandes { gap: 4px; }
+}

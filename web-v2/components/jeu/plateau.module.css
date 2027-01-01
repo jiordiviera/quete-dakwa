@@ -1,0 +1,60 @@
+.plateau { width: min(940px, 96vw); background: transparent; color: var(--craie); padding: 6px; }
+.plateau h2 { font-size: 34px; margin-bottom: 14px; }
+.plateau > div { gap: 20px; }
+.plateau footer { justify-content: flex-end; padding-top: 14px; }
+.bon { background: var(--craie); color: var(--encre); border-radius: 36px 36px 8px 8px; padding: 22px 24px; flex: none; }
+.bon p { font-size: 13px; font-weight: 800; }
+.bon > b { display: block; font-size: 28px; margin: 4px 0 10px; }
+.bon li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid #EFDDC4; font-weight: 700; }
+.bon svg { width: 28px; height: 28px; }
+.bon strong { margin-left: auto; font-size: 20px; }
+.bon .paie { margin-top: 10px; font-size: 20px; text-align: right; }
+.table { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.compte { text-align: right; font-size: 24px; font-weight: 800; }
+.articles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; color: var(--encre); }
+.articles li { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--craie); border-radius: 90px 90px 8px 8px; padding: 22px 8px 12px; text-align: center; }
+.articles svg { width: 60px; height: 60px; }
+.articles b { font-size: 20px; }
+.articles div { display: flex; align-items: center; gap: 8px; }
+.articles button { width: 48px; background: var(--encre); color: var(--craie); border-radius: 24px 24px 5px 5px; font-size: 26px; font-weight: 800; line-height: 1; }
+.articles span { min-width: 26px; font-size: 28px; font-weight: 800; }
+.message { min-height: 22px; font-weight: 800; color: var(--pale); }
+.retour, .fermer { padding: 0 26px; border-radius: 28px 28px 6px 6px; font-weight: 800; font-size: 18px; }
+.retour { background: #45494A; color: var(--craie); }
+.fermer { min-height: 60px !important; background: var(--rose); color: var(--encre); font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-size: 24px; }
+
+@media (min-width: 860px) {
+  .plateau > div { flex-direction: row; align-items: flex-start; }
+  .bon { width: 270px; }
+  .articles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-height: 500px) {
+  .plateau h2 { font-size: 22px; margin-bottom: 6px; }
+  .plateau > div { flex-direction: row; gap: 10px; }
+  .bon { width: 190px; padding: 10px 14px; border-radius: 22px 22px 8px 8px; }
+  .bon > b { font-size: 20px; }
+  .bon li { padding: 2px 0; }
+  .compte { display: none; }
+  .articles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .articles li { padding: 10px 4px 8px; gap: 4px; border-radius: 60px 60px 8px 8px; }
+  .articles svg { width: 34px; height: 34px; }
+  .articles b { font-size: 15px; }
+  .articles div { gap: 2px; }
+  .articles button { width: 44px; }
+  .plateau footer { padding-top: 6px; }
+}
+/* Téléphone vertical : le bon en une ligne et des arches basses, pour garder les boutons à l'écran. */
+@media (max-width: 859px) and (min-height: 501px) {
+  .plateau h2 { font-size: 26px; margin-bottom: 8px; }
+  .plateau > div { gap: 10px; }
+  .bon { padding: 14px 18px 10px; border-radius: 26px 26px 8px 8px; }
+  .bon > b { font-size: 22px; margin-bottom: 6px; }
+  .bon ul { display: flex; justify-content: space-between; border-top: 1px solid #EFDDC4; }
+  .bon li { border: 0; gap: 4px; font-size: 14px; }
+  .bon strong { margin-left: 2px; }
+  .bon .paie { margin-top: 2px; }
+  .table { gap: 4px; }
+  .articles li { padding: 14px 6px 8px; gap: 4px; border-radius: 70px 70px 8px 8px; }
+  .articles svg { width: 40px; height: 40px; }
+  .plateau footer { padding-top: 8px; }
+}

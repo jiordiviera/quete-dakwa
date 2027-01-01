@@ -1,0 +1,544 @@
+{
+  "version": 1,
+  "scope": "V2 safe preview local build; not a production release",
+  "sourceFiles": [
+    "_headers",
+    "brand/logo.svg",
+    "brand/symbole-clair.svg",
+    "brand/symbole-sombre.svg",
+    "credits/index.html",
+    "street-preview/camera-collision.mjs",
+    "street-preview/index.html",
+    "street-preview/lossless-transport.mjs",
+    "street-preview/material-fallback.mjs",
+    "street-preview/street-audio.js",
+    "street-preview/street.js"
+  ],
+  "assets": [
+    {
+      "path": "credits/FluidR3Mono-GM-MIT-NOTICE.txt",
+      "bytes": 2172,
+      "sha256": "8fff5f4a88a956f806feef0c2dce196f0bb818ac719ef14162810deebd4700c8",
+      "license": "MIT",
+      "source": "https://sources.debian.org/src/fluid-soundfont/3.1-5.2/README"
+    },
+    {
+      "path": "credits/OFL-Barlow.txt",
+      "bytes": 4377,
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "license": "OFL-1.1",
+      "source": "Notice des polices locales"
+    },
+    {
+      "path": "credits/OFL-LilitaOne.txt",
+      "bytes": 4392,
+      "sha256": "255d5debbb80eb2ea762644311f266a279e8778f00156655a516e2b7781a63e1",
+      "license": "OFL-1.1",
+      "source": "Notice des polices locales"
+    },
+    {
+      "path": "credits/VOICE-ASSETS-NOTICE.txt",
+      "bytes": 1807,
+      "sha256": "d2ab7301d4f3b4769d4966ee25b11aab6391830a3e248fc13ad89702d72b40d8",
+      "license": "Notice de droits (textes originaux); aucune licence générale aux voix",
+      "source": "https://elevenlabs.io/terms-of-use-eu"
+    },
+    {
+      "path": "street-preview/assets/asphalt_02/base.jpg",
+      "bytes": 2876902,
+      "sha256": "01e0e65f3cec4ec318c70b21a108e7293adc97eb9e490c3d94c60361cc865409",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c",
+        "originalBytes": 3075676,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/asphalt_02/normal.jpg",
+      "bytes": 4609661,
+      "sha256": "2fee5c35fe7b3fe37ac988e750bdda89ead02fc16ad35347c9999a47d8a7432f",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21",
+        "originalBytes": 4943950,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/asphalt_02/rough.jpg",
+      "bytes": 2039021,
+      "sha256": "e8da8e4fdd094df5404197d1c1420d828629f7f65b4f6176ac8e5cfb1a26f00a",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "b9a516b61b7040a9245ac206642d5f767ad9589a0169c4a1668221429e8a998c",
+        "originalBytes": 2230457,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/benskineur.glb",
+      "bytes": 4983208,
+      "sha256": "4fcb0199175152a2aefd6206759f8b84f3b3bf445dfe319986c286a1157a2a35",
+      "license": "CC0-1.0 + ajouts originaux",
+      "source": "https://github.com/kblood/CharacterCreator/tree/e41b9b4368fe923ea2d83e4e635b898ce233d815"
+    },
+    {
+      "path": "street-preview/assets/block-far.glb",
+      "bytes": 4592648,
+      "sha256": "f25303bfb4d81a7d09187b5fb428ecaa5fe2b34983446f31aadf98b92fff7813",
+      "license": "Géométrie originale + CC0-1.0 (Poly Haven)",
+      "source": "https://polyhaven.com/"
+    },
+    {
+      "path": "street-preview/assets/block-materials-b290944f5abd-0.bin",
+      "bytes": 16777216,
+      "sha256": "61c0c7bcfdb0f0de8e0b3945019ea6230de76ece3f7b78c888d8ec3fce03c604",
+      "license": "Géométrie originale + CC0-1.0 (Poly Haven)",
+      "source": "https://polyhaven.com/"
+    },
+    {
+      "path": "street-preview/assets/block-materials-b290944f5abd-1.bin",
+      "bytes": 16777216,
+      "sha256": "fc44a8ff12bb2bd0f011bcd9620c37c6ece45e056e517acef4bfbdc59dd188d3",
+      "license": "Géométrie originale + CC0-1.0 (Poly Haven)",
+      "source": "https://polyhaven.com/"
+    },
+    {
+      "path": "street-preview/assets/block-materials-b290944f5abd-2.bin",
+      "bytes": 15393800,
+      "sha256": "4545cf73c2fe0a950d53aecafe42853ef6cc2a711e12638b87529b5040b88637",
+      "license": "Géométrie originale + CC0-1.0 (Poly Haven)",
+      "source": "https://polyhaven.com/"
+    },
+    {
+      "path": "street-preview/assets/block-materials.parts.json",
+      "bytes": 309,
+      "sha256": "a15fe83e50fec06ad51953735ef2a281efd9dbf787afb39d3fa3cfa7a5b982fd",
+      "license": "Géométrie originale + CC0-1.0 (Poly Haven)",
+      "source": "https://polyhaven.com/"
+    },
+    {
+      "path": "street-preview/assets/block-near.glb",
+      "bytes": 7077796,
+      "sha256": "1e1cb2f42091e763e29ff1dbd08154f98942d40e685c9937dce434c7ffa03e2a",
+      "license": "Géométrie originale + CC0-1.0 (Poly Haven)",
+      "source": "https://polyhaven.com/"
+    },
+    {
+      "path": "street-preview/assets/commercante.glb",
+      "bytes": 5036480,
+      "sha256": "ca7f72d85a266208d817980d8f2522f131dd1e0904b590f86b9b6a7887150c12",
+      "license": "CC0-1.0 + ajouts originaux",
+      "source": "https://github.com/kblood/CharacterCreator/tree/e41b9b4368fe923ea2d83e4e635b898ce233d815"
+    },
+    {
+      "path": "street-preview/assets/concrete_pavement_02/base.jpg",
+      "bytes": 3724507,
+      "sha256": "6f703856072bd633ea8c1ae7522e3f80aab421085429c6f6d90a4133ea4087d1",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/concrete_pavement_02",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "a634f169ef1bb928585340f7feac69375b2bbbdfc0448e316dbaebe03bd5bf89",
+        "originalBytes": 4215026,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/concrete_pavement_02/normal.jpg",
+      "bytes": 4588145,
+      "sha256": "f126f96736b4bbfa2f0eec5dd56f7851b6a99917f97a29313c54a88419679403",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/concrete_pavement_02",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "5bd05a222f82cceb6001847dcdf3b75b623ddb38b9cd00acbf4663299553c366",
+        "originalBytes": 5429141,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/concrete_pavement_02/rough.jpg",
+      "bytes": 2109760,
+      "sha256": "2321844e888ae4f3d543a7fa9bec7883b8655d81b6a57b7ca22d92e153403401",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/concrete_pavement_02",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "788dcdd015bafdf8759b83294628dc6cce464a5d38bc98e8f4458373941f8bc7",
+        "originalBytes": 2243259,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/concrete_wall_005/base.jpg",
+      "bytes": 1998470,
+      "sha256": "fd1153ff0991129493f5405a8dc1dab74012765b9197effdac8cb00c0fc1a239",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/concrete_wall_005",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "5329e73ac835b448ddea3682c78122354ff9050d5726cc36fd312d282e3fe0d5",
+        "originalBytes": 2129710,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/concrete_wall_005/normal.jpg",
+      "bytes": 2847426,
+      "sha256": "ffc797e3c4e079a4e28ac8a863aaa1e7346185a31aee59d2d4c8daaf3f360a79",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/concrete_wall_005",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "298f9dab38c06bc7d2124db5996b43798baf19cf82055a10e49ad7b6b4363bb7",
+        "originalBytes": 3081537,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/concrete_wall_005/rough.jpg",
+      "bytes": 856585,
+      "sha256": "dd4f2abf53d6021e4c8801875b190465d84e797f6dd6ee60557cd9dc2e173a02",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/concrete_wall_005",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "a1c0f6bec0e592479c42af82896b69944445d200a1c29cb42fc2f34ea49943a9",
+        "originalBytes": 1016713,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/habitante.glb",
+      "bytes": 5978052,
+      "sha256": "40bb4ec232e07225f0668bdd981d5414923b9d43058767f3bdbf65400a7e6488",
+      "license": "CC0-1.0 + ajouts originaux",
+      "source": "https://github.com/kblood/CharacterCreator/tree/e41b9b4368fe923ea2d83e4e635b898ce233d815"
+    },
+    {
+      "path": "street-preview/assets/hero-three-compact.glb",
+      "bytes": 6065564,
+      "sha256": "baf9b6c133fac07be66a79210c5f376603218db93707324a9074d91eed22c20c",
+      "license": "CC0-1.0 + ajouts originaux",
+      "source": "https://github.com/kblood/CharacterCreator/tree/e41b9b4368fe923ea2d83e4e635b898ce233d815"
+    },
+    {
+      "path": "street-preview/assets/man-in-polo-shirt.glb",
+      "bytes": 862412,
+      "sha256": "1a221ed2c7010c3c3cb048214eab70c83352c1754f9209111cf49b7fa3e7c32e",
+      "license": "CC-BY-4.0",
+      "source": "https://vinish.dev/free-3d-models/casual-people"
+    },
+    {
+      "path": "street-preview/assets/man-with-backpack.glb",
+      "bytes": 984476,
+      "sha256": "88292dc193081277463ebdef3dc4a20213b0dceb2f0e068c02c73093d29229e7",
+      "license": "CC-BY-4.0",
+      "source": "https://vinish.dev/free-3d-models/casual-people"
+    },
+    {
+      "path": "street-preview/assets/moto-125-loin.glb",
+      "bytes": 5441448,
+      "sha256": "c71d0f6e8ab5060c2cac664061b00d2bfa1206b879d999ce7af660a2c397e428",
+      "license": "CC-BY-4.0",
+      "source": "https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2"
+    },
+    {
+      "path": "street-preview/assets/moto-125.glb",
+      "bytes": 16424388,
+      "sha256": "ab812c195acc75362b89ea7bbacadc39a79ba01016315a8b31486931942350f9",
+      "license": "CC-BY-4.0",
+      "source": "https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2"
+    },
+    {
+      "path": "street-preview/assets/sky.hdr",
+      "bytes": 5451493,
+      "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+    },
+    {
+      "path": "street-preview/assets/taxi-mint.glb",
+      "bytes": 1922080,
+      "sha256": "66a228670e428c806218959c4f68c6b12568c4148f8faa79299d60f4ba2302cf",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models"
+    },
+    {
+      "path": "street-preview/assets/van-mint.glb",
+      "bytes": 1778440,
+      "sha256": "c3ee05226957ba82ae948b67933f40a586e00145b873397116b0ccf344b3828e",
+      "license": "CC0-1.0",
+      "source": "https://mint.gg/free-3d-models"
+    },
+    {
+      "path": "street-preview/assets/wood-fine.jpg",
+      "bytes": 1222708,
+      "sha256": "1ed8680ce49f84e5a665c96420f472f2f7db7039cd27fc322684999aedd39667",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fine_grained_wood",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "4d5bf7de79f6f8651aa7c57a8537b468150f064d8497da45993c01376c01d930",
+        "originalBytes": 1308912,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/worn_plaster_wall/base.jpg",
+      "bytes": 2851923,
+      "sha256": "d8b81beb42b6e14fd38f936f996b77a086215614f78b7ebe10df768bba64d4ad",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/worn_plaster_wall",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "1cf28fcd1a0aa5873055fbfaf791e4a1528e03d3eeea8f66af23aba651e71f54",
+        "originalBytes": 3096042,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/worn_plaster_wall/normal.jpg",
+      "bytes": 2718463,
+      "sha256": "9b1cdd046188cd66ab0563ec53c7010258240f5c96276829a9f1bd8c3b930411",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/worn_plaster_wall",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "ffc110c57a6f98416a9cec390aeee80e1c6a3e6be627cfabfa041a55ccf96546",
+        "originalBytes": 2935964,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/assets/worn_plaster_wall/rough.jpg",
+      "bytes": 917943,
+      "sha256": "52e0766981fa806c31da2f531c9dbb297fe5d7e6eaf507249395845473097631",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/worn_plaster_wall",
+      "derivation": {
+        "method": "jpegtran -copy all -optimize -progressive; lossless DCT coefficient entropy re-encoding, 2048x2048, original ICC and orientation preserved",
+        "tool": "libjpeg-turbo 3.1.4.1",
+        "originalSha256": "1063b53b2cba33f791b895f0d7ac0ee5f3434a54a674164e53405d9cf358f7b1",
+        "originalBytes": 1012956,
+        "verification": "Original and optimized JPEG decode to identical browser RGBA pixels."
+      }
+    },
+    {
+      "path": "street-preview/vendor/meshopt-LICENSE.md",
+      "bytes": 1079,
+      "sha256": "f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26",
+      "license": "MIT",
+      "source": "https://github.com/zeux/meshoptimizer"
+    },
+    {
+      "path": "street-preview/vendor/meshopt_decoder.mjs",
+      "bytes": 29019,
+      "sha256": "10b313edaa0e322b0c1b46443f6c8b186b42139fe1eca189d50c09511d0ebedc",
+      "license": "MIT",
+      "source": "https://github.com/zeux/meshoptimizer"
+    },
+    {
+      "path": "street-preview/vendor/three/LICENSE",
+      "bytes": 1081,
+      "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+      "license": "MIT",
+      "source": "https://github.com/mrdoob/three.js/tree/r170"
+    },
+    {
+      "path": "street-preview/vendor/three/build/three.module.js",
+      "bytes": 1314853,
+      "sha256": "db8f98f781caabc4f9f874f03bacfee15344b5fdace51776ccc316a521eadebb",
+      "license": "MIT",
+      "source": "https://github.com/mrdoob/three.js/tree/r170"
+    },
+    {
+      "path": "street-preview/vendor/three/examples/jsm/loaders/GLTFLoader.js",
+      "bytes": 110273,
+      "sha256": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44",
+      "license": "MIT",
+      "source": "https://github.com/mrdoob/three.js/tree/r170"
+    },
+    {
+      "path": "street-preview/vendor/three/examples/jsm/loaders/RGBELoader.js",
+      "bytes": 11377,
+      "sha256": "f0e87d0008d9484d31358b32befd1bf80e4301f77573cc9a7cf7d871cc3f64b4",
+      "license": "MIT",
+      "source": "https://github.com/mrdoob/three.js/tree/r170"
+    },
+    {
+      "path": "street-preview/vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
+      "bytes": 31768,
+      "sha256": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6",
+      "license": "MIT",
+      "source": "https://github.com/mrdoob/three.js/tree/r170"
+    },
+    {
+      "path": "street-preview/vendor/three/examples/jsm/utils/SkeletonUtils.js",
+      "bytes": 8802,
+      "sha256": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991",
+      "license": "MIT",
+      "source": "https://github.com/mrdoob/three.js/tree/r170"
+    },
+    {
+      "path": "accueil/benskin.jpg",
+      "bytes": 191863,
+      "sha256": "6ed88cd9df852425b16ac49b30c2a66bb739a0782d88fe4666d098351d1816de",
+      "license": "Project artwork",
+      "source": "Captures of the V2 game street, made for this project (motorcycle model: see credits)"
+    },
+    {
+      "path": "accueil/cote.jpg",
+      "bytes": 351052,
+      "sha256": "acec9a6a301c0dd78013591c5208a7a47c4b30badf77f073ac3ceb479bc96b63",
+      "license": "Project artwork",
+      "source": "Captures of the V2 game street, made for this project"
+    },
+    {
+      "path": "accueil/depart.jpg",
+      "bytes": 343151,
+      "sha256": "7cdf885a0c39380c9de5b6269633a7191efdc47d6d159549b2048076ce52e3e5",
+      "license": "Project artwork",
+      "source": "Captures of the V2 game street, made for this project"
+    },
+    {
+      "path": "accueil/galerie.jpg",
+      "bytes": 362318,
+      "sha256": "00b0d07e8e45023fb11918b2eed3b91617594fd2b6b32caf838b6d28519d21c5",
+      "license": "Project artwork",
+      "source": "Captures of the V2 game street, made for this project"
+    },
+    {
+      "path": "credits/OFL-AtkinsonHyperlegibleNext.txt",
+      "bytes": 4431,
+      "sha256": "aca6a428580965d2297d1b718042dd427c2a9443ece3b0d02d758e161e0c4030",
+      "license": "OFL-1.1",
+      "source": "https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext"
+    },
+    {
+      "path": "credits/OFL-Ojuju.txt",
+      "bytes": 4385,
+      "sha256": "1d328a4d26bb6550e2d26b1eaaabd4b6e6ed262c68bb29571d730537ebd8e872",
+      "license": "OFL-1.1",
+      "source": "https://github.com/google/fonts/tree/main/ofl/ojuju"
+    }
+  ],
+  "localOnly": [
+    "img/akwa-rue.jpg",
+    "street-preview/CREDITS-STORY.md",
+    "street-preview/assets/asphalt_02/provenance.json",
+    "street-preview/assets/audio/engine-mid.ogg",
+    "street-preview/assets/audio/narration.ogg",
+    "street-preview/assets/block-materials.glb",
+    "street-preview/assets/concrete_pavement_02/provenance.json",
+    "street-preview/assets/concrete_wall_005/provenance.json",
+    "street-preview/assets/woman-in-summer-dress.glb",
+    "street-preview/assets/worn_plaster_wall/provenance.json",
+    "street-preview/living-street-CREDITS-AUDIO-PASSANTS.md",
+    "street-preview/moto-CREDITS.md",
+    "street-preview/vendor/three/examples/jsm/libs/basis/basis_transcoder.js",
+    "street-preview/vendor/three/examples/jsm/libs/basis/basis_transcoder.wasm",
+    "street-preview/vendor/three/examples/jsm/libs/ktx-parse.module.js",
+    "street-preview/vendor/three/examples/jsm/libs/zstddec.module.js",
+    "street-preview/vendor/three/examples/jsm/loaders/KTX2Loader.js",
+    "street-preview/vendor/three/examples/jsm/math/ColorSpaces.js",
+    "street-preview/vendor/three/examples/jsm/utils/WorkerPool.js"
+  ],
+  "repositoryAudio": [
+    {
+      "path": "street-preview/assets/audio/crowd.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/engine-idle.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/engine-low.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/horn.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/makossa-original.ogg",
+      "redistribution": "MIT",
+      "review": "Composition originale + sortie FluidR3Mono MIT; notice complète jointe à /credits/."
+    },
+    {
+      "path": "street-preview/assets/audio/mbole-original.ogg",
+      "redistribution": "MIT",
+      "review": "Composition originale + sortie FluidR3Mono MIT; notice complète jointe à /credits/."
+    },
+    {
+      "path": "street-preview/assets/audio/moto-idle.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/moto-rev.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/pas-1.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/pas-2.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/pas-3.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/pas-4.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/pas-5.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/pas-6.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    },
+    {
+      "path": "street-preview/assets/audio/traffic.ogg",
+      "redistribution": "CC0-1.0",
+      "review": "Manifeste audio CC0-1.0 et crédits publics."
+    }
+  ]
+}

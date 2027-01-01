@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import * as j1 from '../../lib/noyau/day-one-state.js';
+import * as j2 from '../../lib/noyau/bike-state.mjs';
+import {PARK,ROAD,poseAt} from '../../lib/noyau/bike-physics.mjs';
+import {exporterFichier,importerFichier} from '../../lib/fichier-sauvegarde.ts';
+const memoire=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};};
+const world={road:ROAD,colliders:[],canStand:p=>p.x>=ROAD.minX&&p.x<=ROAD.maxX&&p.z>=1.12&&p.z<=15.32};
+const park={walker:{x:PARK.x,z:PARK.z-.92},world};
+test('export/import du petit travail de secours en cours : le bon survit, versement unique après restauration',()=>{
+ let day=j1.fresh();const move=e=>{day=j1.transition(day,e);assert(j1.valid(day));};
+ move({type:'offer',order:'fragile'});for(const [product,count]of Object.entries(j1.OFFERS.fragile.recipe))for(let i=0;i<count;i++)move({type:'pack-item',product,delta:1});
+ move({type:'pack-confirm'});move({type:'damage',amount:66});move({type:'help-choice',help:true});move({type:'water-buy'});move({type:'water-give'});move({type:'deliver'});move({type:'settle',save:false});assert.equal(day.cash,200);
+ const source=memoire();source.setItem(j1.SAVE_KEY,JSON.stringify(day));let s=j2.begin(source).state;
+ const action=(type,ctx=park)=>{const r=j2.commit(source,s,{type},ctx);assert(r.ok,r.reason);s=r.state;};
+ action('rent');action('mount');
+ const obstacle={...world,potholes:[],colliders:[{id:'taxi',minX:10,maxX:13,minZ:3.2,maxZ:6}]};s={...s,bike:{...poseAt({x:8.5,z:4.15,yaw:0}),speed:7,health:1}};
+ for(let i=0;i<120&&!s.bike.events?.some(e=>e.damage>0);i++)s=j2.simulate(s,{throttle:1},1/120,obstacle);
+ assert.equal(s.bike.health,0);action('record-incident',{world:obstacle});action('recover-rental',{world:obstacle});action('next-day');
+ assert(j2.needsEmergencyJob(s));action('start-emergency-job',{world,walker:j2.EMERGENCY.pickup});
+ const cible=memoire();assert(importerFichier(cible,exporterFichier(source)));const saved=j2.read(cible).state;
+ assert.equal(saved.emergencyJob,'carrying');assert.equal(j2.dayNumber(saved),3);assert.equal(saved.cash,0);assert(j2.accounting(saved));
+ const paid=j2.commit(cible,saved,{type:'finish-emergency-job'},{world,walker:j2.EMERGENCY.drop});assert(paid.ok,paid.reason);
+ assert.equal(paid.state.cash,200);assert.equal(j2.emergencyEarned(paid.state),200);assert.equal(paid.state.fareEarned,0);assert(j2.accounting(paid.state));
+ assert.equal(j2.commit(cible,paid.state,{type:'finish-emergency-job'},park).ok,false);
+});

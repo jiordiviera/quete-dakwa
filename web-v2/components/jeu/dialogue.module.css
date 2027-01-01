@@ -1,0 +1,48 @@
+/* « La galerie » : la parole sur une bande d'encre, chaque réponse est une porte. */
+.fond {
+  --encre: #292B2A; --rose: #E8B92E; --craie: #FFF1D8;
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; line-height: 1.4;
+  font-family: var(--police-corps, var(--police-texte)), system-ui, sans-serif;
+}
+.fond :focus-visible { outline: 4px solid var(--craie); outline-offset: 3px; box-shadow: 0 0 0 8px var(--encre); }
+.fond b, .replique { font-family: var(--police-affiche, var(--police-titre)), sans-serif; font-weight: 800; line-height: 1.12; }
+.bande { max-height: 92%; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 20px; background: var(--encre); color: var(--craie); }
+.parole { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.qui { display: flex; flex-direction: column; padding: 14px 24px 10px; background: var(--rose); color: var(--encre); border-radius: 40px 40px 6px 6px; }
+.qui b { font-size: 26px; }
+.qui span { font-size: 14px; font-weight: 700; }
+.replique { font-size: 22px; max-width: 34ch; }
+.refuser { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 800; color: #D5A06B; cursor: pointer; }
+.message:empty { display: none; }
+.choix { display: grid; grid-template-columns: 1fr; gap: 10px; color: var(--encre); }
+.choix[data-nombre="2"] { grid-template-columns: 1fr 1fr; }
+.porte {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 96px; padding: 30px 16px 20px;
+  background: var(--craie); border-radius: 80px 80px 8px 8px; text-align: center; cursor: pointer; text-wrap: balance;
+}
+.porte:first-child { background: var(--rose); }
+.porte:hover:not(:disabled) { filter: brightness(1.07); }
+.porte:disabled { opacity: .55; cursor: not-allowed; }
+.porte b { font-size: 24px; }
+.porte span { font-size: 14px; line-height: 1.35; }
+
+@media (min-width: 900px) {
+  .bande { flex-direction: row; align-items: flex-end; gap: 40px; padding: 28px 48px 32px; }
+  .parole { flex: 1; min-width: 0; }
+  .qui { margin-top: -4px; }
+  .replique { font-size: 30px; }
+  .choix { flex: none; width: 480px; align-self: stretch; }
+  .choix[data-nombre="1"] { width: 300px; }
+  .porte { border-radius: 130px 130px 8px 8px; padding-top: 44px; }
+  .porte b { font-size: 28px; }
+}
+@media (max-height: 500px) {
+  .bande { flex-direction: row; align-items: stretch; gap: 16px; padding: 10px 14px; max-height: 100%; }
+  .parole { flex: 1; gap: 6px; }
+  .qui { padding: 8px 18px 6px; }
+  .qui b { font-size: 20px; }
+  .replique { font-size: 17px; }
+  .choix, .choix[data-nombre="1"] { flex: 1; width: auto; }
+  .porte, .porte:first-child { border-radius: 40px 40px 8px 8px; padding: 14px 10px; min-height: 0; gap: 6px; }
+  .porte b { font-size: 19px; }
+}

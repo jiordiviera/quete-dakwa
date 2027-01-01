@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {resolveRoadMaterial} from '../../public/street-preview/material-fallback.mjs';
+test('valid existing material is the exact same object and never downloads fallback',async()=>{const primary={name:'Bitume granulaire'};let calls=0;assert.equal(await resolveRoadMaterial(primary,()=>{calls++;throw Error('must not fetch');}),primary);assert.equal(calls,0);});
+test('absent primary loads and returns the original fallback exactly once',async()=>{const fallback={name:'asphalt_02'};for(const primary of [null,undefined]){let calls=0;assert.equal(await resolveRoadMaterial(primary,async()=>{calls++;return fallback;}),fallback);assert.equal(calls,1);}});
+test('missing fallback propagates real error instead of fabricating material',async()=>{await assert.rejects(resolveRoadMaterial(undefined,()=>Promise.reject(Error('not found'))),/not found/);});
