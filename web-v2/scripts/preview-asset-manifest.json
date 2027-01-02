@@ -401,30 +401,9 @@
       "source": "https://github.com/mrdoob/three.js/tree/r170"
     },
     {
-      "path": "accueil/benskin.jpg",
-      "bytes": 191863,
-      "sha256": "6ed88cd9df852425b16ac49b30c2a66bb739a0782d88fe4666d098351d1816de",
-      "license": "Project artwork",
-      "source": "Captures of the V2 game street, made for this project (motorcycle model: see credits)"
-    },
-    {
-      "path": "accueil/cote.jpg",
-      "bytes": 351052,
-      "sha256": "acec9a6a301c0dd78013591c5208a7a47c4b30badf77f073ac3ceb479bc96b63",
-      "license": "Project artwork",
-      "source": "Captures of the V2 game street, made for this project"
-    },
-    {
       "path": "accueil/depart.jpg",
       "bytes": 343151,
       "sha256": "7cdf885a0c39380c9de5b6269633a7191efdc47d6d159549b2048076ce52e3e5",
-      "license": "Project artwork",
-      "source": "Captures of the V2 game street, made for this project"
-    },
-    {
-      "path": "accueil/galerie.jpg",
-      "bytes": 362318,
-      "sha256": "00b0d07e8e45023fb11918b2eed3b91617594fd2b6b32caf838b6d28519d21c5",
       "license": "Project artwork",
       "source": "Captures of the V2 game street, made for this project"
     },

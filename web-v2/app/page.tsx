@@ -1,10 +1,6 @@
-import Accueil from "@/components/accueil/Accueil";
-import { polices } from "./polices";
+import Jeu from "@/components/jeu/Jeu";
 
+// No landing page: the address opens the game. /jouer/ stays for links already shared.
 export default function Page() {
-  return (
-    <div className={polices}>
-      <Accueil />
-    </div>
-  );
+  return <Jeu />;
 }
