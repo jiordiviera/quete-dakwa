@@ -1,5 +1,10 @@
 // Tous les textes du jeu. L'anglais doit avoir les mêmes clés que le français (vérifié par les types).
 const fr = {
+  exemple: {
+    titre: "Ta première course, par exemple",
+    replique: "« Tu veux ta propre moto ? Commence par livrer cette commande. »", qui: "Alain, l’épicier de la galerie",
+    etapes: [["Prépare", "Alain te confie une commande."], ["Livre", "Célestin l’attend de l’autre côté de l’avenue."], ["Encaisse", "Rapporte le reçu : +350 F pour ta moto."]] as [string, string][],
+  },
   accroche: "Akwa, Douala. Quelques francs en poche, toute la ville devant toi.", beta: "V2 · En développement", betaNote: "Carrière, courses et dialogues de rue en développement.", betaPoids: "Premier chargement : environ 35 Mo sur téléphone, 120 Mo sur ordinateur.", credits: "Crédits", ancienne: "Jouer à la V1",
   continuer: "Continuer", nouvelle: "Nouvelle partie", introCourte: "30 s d’introduction, passable", options: "Options",
   choisir: "Choisir", entreeTouche: "Entrée", naviguer: "Naviguer", toucher: "Touche une ligne pour choisir",
@@ -52,6 +57,11 @@ const fr = {
 export type Textes = typeof fr;
 
 const en: Textes = {
+  exemple: {
+    titre: "Your first errand, for example",
+    replique: "“Want your own motorbike? Start by delivering this order.”", qui: "Alain, the grocer in the arcade",
+    etapes: [["Pack", "Alain trusts you with an order."], ["Deliver", "Célestin is waiting across the avenue."], ["Get paid", "Bring back the receipt: +350 F for your bike."]],
+  },
   accroche: "Akwa, Douala. A few francs in your pocket, the whole city ahead of you.",
   beta: "V2 · In development", betaNote: "Career, rides and street dialogue under development.", betaPoids: "First load: about 35 MB on a phone, 120 MB on a computer.", credits: "Credits", ancienne: "Play V1",
   continuer: "Continue", nouvelle: "New game", introCourte: "30 s intro, skippable", options: "Options",

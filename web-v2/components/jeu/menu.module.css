@@ -29,13 +29,9 @@
 
 @media (min-width: 768px), (orientation: landscape) and (min-width: 560px) {
   .mur { width: 44%; max-width: 580px; padding: 40px 40px 24px; }
-  .vue { display: flex; flex: 1; min-width: 0; padding: 40px 40px 0 0; }
-  .vue > div {
-    position: relative; flex: 1; overflow: hidden; background: var(--ombre);
-    border-radius: min(28vw, 430px) min(28vw, 430px) 0 0;
-  }
-  .vue > div::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 20px 18px 0 var(--ombre); }
-  .vue img { width: 100%; height: 100%; object-fit: cover; object-position: 78% 50%; }
+  .vue { display: flex; flex: 1; min-width: 0; overflow: auto; padding: 24px 32px 24px 0; }
+  .vue > * { margin: auto; }
+  .mur .dansMur { display: none; }
 }
 
 @media (max-height: 500px) {
@@ -44,7 +40,7 @@
   .accroche { display: none; }
   .ligne, .ligne:hover, .ligne:focus, .lignes:not(:focus-within):not(:hover) .ligne:first-child { min-height: 48px; }
   .ligne b { font-size: 24px; }
-  .vue { padding: 14px 16px 0 0; }
+  .vue { padding: 10px 14px 10px 0; }
 }
 
 .menu :focus-visible { outline-color: var(--craie); box-shadow: 0 0 0 7px var(--encre); }

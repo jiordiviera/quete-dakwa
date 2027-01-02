@@ -401,9 +401,23 @@
       "source": "https://github.com/mrdoob/three.js/tree/r170"
     },
     {
-      "path": "accueil/depart.jpg",
-      "bytes": 343151,
-      "sha256": "7cdf885a0c39380c9de5b6269633a7191efdc47d6d159549b2048076ce52e3e5",
+      "path": "accueil/exemple-1.jpg",
+      "bytes": 31374,
+      "sha256": "8295c3730616c425d4cf7fb872bd33dcd635639a1fb2d9ff1f027c322ae9f3e1",
+      "license": "Project artwork",
+      "source": "Captures of the V2 game street, made for this project"
+    },
+    {
+      "path": "accueil/exemple-2.jpg",
+      "bytes": 33460,
+      "sha256": "2a82c3196d23f4a8c50786427f9c163750e83ce077129f4e7ab1465fbbe19a06",
+      "license": "Project artwork",
+      "source": "Captures of the V2 game street, made for this project"
+    },
+    {
+      "path": "accueil/exemple-3.jpg",
+      "bytes": 34003,
+      "sha256": "11872099b0762e86ea9b1518f38e09929c3aa83eeba59a2b7461c8d416e9ceb2",
       "license": "Project artwork",
       "source": "Captures of the V2 game street, made for this project"
     },

@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- export statique : image servie telle quelle. */
 import { useEffect,useState } from "react";
 import { lireMediaDisponibles,type MediaAvailability } from "@/lib/media-availability";
 import Consentement from "@/components/jeu/Consentement";
@@ -7,6 +6,7 @@ import { useJeu, useTextes } from "@/components/jeu/contexte";
 import Touche from "@/components/Touche";
 import { useEntree } from "@/components/useCommandes";
 import Logo from "@/components/Logo";
+import Exemple from "@/components/jeu/Exemple";
 import { polices } from "@/app/polices";
 import s from "./menu.module.css";
 
@@ -26,6 +26,7 @@ export default function Menu({ onContinuer, onNouvelle, onOptions }: { onContinu
       <div className={s.mur}>
         <h1><Logo className={s.logo} /></h1>
         <p className={s.accroche}>{t.accroche}</p>
+        <Exemple className={s.dansMur} />
         {illisible && <p role="alert" className={s.alerte}>{t.illisible}</p>}
         {jour2 && etat2 && <p role="status" className={s.jour}>JOUR {String(dayNumber(etat2)).padStart(2,"0")} · AKWA COURSE</p>}
         {echec && <p role="alert" className={s.alerte}>{t.echec}</p>}
@@ -49,7 +50,7 @@ export default function Menu({ onContinuer, onNouvelle, onOptions }: { onContinu
           {entree === "tactile" ? t.toucher : <><span>{entree === "manette" ? <Touche action="ok" /> : t.entreeTouche} {t.choisir}</span><span>↑ ↓ {t.naviguer}</span></>}
         </p>
       </div>
-      <div className={s.vue} aria-hidden="true"><div><img src="/accueil/depart.jpg" alt="" /></div></div>
+      <div className={s.vue}><Exemple /></div>
     </div>
   );
 }
